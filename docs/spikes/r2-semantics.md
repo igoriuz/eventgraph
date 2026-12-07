@@ -64,7 +64,7 @@ right for every exercise but the last.
 | Model size | 84 lines of YAML for 10 commands, 12 events, 1 invariant (Swift: 266 lines for the session) |
 | State space | 34 states, 82 transitions at 2 exercises × 2 sets |
 | Check time | milliseconds (whole test file: ~20 ms) |
-| Implementation | `packages/core/src/semantics/`: expression language ~170 lines, checker ~200 lines, no dependencies |
+| Implementation | `packages/core/src/semantics/`: expression language 159 lines, checker 199 lines, no dependencies |
 
 Tests (`semantics.test.ts`) seed one mistake per finding kind into the corrected
 model and assert the checker reports it: out of range, broken invariant, dead
