@@ -14,26 +14,33 @@ eventgraph verify                   pointers resolve, screens know the rejection
 eventgraph slice <event>            the swimlane around one event
 eventgraph lifecycle <aggregate>    its events, the closing one last
 eventgraph impact <node>            what a change sets off, and who depends on it
-eventgraph view                     HTML viewer
+eventgraph view                     the model as browsable pages
 eventgraph rules                    every rule, and why it exists
 ```
 
 `--json` for machine-readable output on most of them.
 
-## Don't render everything
+## The viewer
 
-A whole-graph picture stops being readable within a few dozen nodes — the same
-failure that kills a growing swimlane board. Ask for a part instead:
+`eventgraph view` writes one HTML file and opens it. It draws no picture of the
+whole graph, which stops being readable within a few dozen nodes. Instead every
+node has a page in plain language:
+
+- a screen: where you come from, what it shows, what you can do there, where it
+  leads, and what each of its actions sets off;
+- an action: who does it, where, what happens, which shown data it updates,
+  where that becomes visible, and what runs automatically after it;
+- an event or a read-model: what causes it and where it ends up.
+
+The home page has an app map: the plain screens in columns by how many steps
+they are from the entry screen. Findings from `check` appear on the page of
+the node they are about. `/` searches; the open page is in the URL, so the back
+button and links work.
 
 ```
-eventgraph view --slice order-placed        the flow around one event
-eventgraph view --focus place-order -d 2    two hops around a node
-eventgraph view --type command,event        one lane at a time
+eventgraph view --focus place-order    open on the page of one node
+eventgraph view -o model.html --no-open
 ```
-
-Every view prints how much of the graph it shows, so a narrowed picture is never
-mistaken for the whole one. In the viewer, clicking a node dims everything
-outside its neighbourhood; Escape clears it.
 
 ## Who depends on this
 

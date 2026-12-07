@@ -1,22 +1,19 @@
 # eventgraph-viewer
 
-Renders an [eventgraph](https://github.com/igoriuz/eventgraph) model as a
-self-contained interactive HTML page — one file, no server, no build step. Used
-by `eventgraph view`; install the CLI unless you are embedding the output
-yourself.
+Renders an [eventgraph](https://github.com/igoriuz/eventgraph) model as one
+self-contained HTML page — one file, no server, no build step. Used by
+`eventgraph view`; install the CLI unless you are embedding the output yourself.
 
 ```ts
 import { generateViewerHtml } from 'eventgraph-viewer';
 
-const html = generateViewerHtml(graph, 'my-project');
+const html = generateViewerHtml(graph, 'my-project', { findings, start: 'app.place-order' });
 ```
 
-Nodes are laid out in swimlanes by type with [elkjs](https://github.com/kieler/elkjs).
-Clicking a node dims everything outside its neighbourhood; Escape clears it.
-
-A whole-graph picture stops being readable within a few dozen nodes — the same
-failure that kills a growing swimlane board — so pass a narrowed graph rather
-than the whole one. The CLI does this with `view --slice`, `--focus` and
-`--type`.
+Every node gets a page in plain language: a screen says where it comes from,
+what it shows, what you can do there and where it leads; an action tells its
+story from who does it to where the outcome becomes visible. The home page has an
+app map of the screens. Findings from `check` appear on the page of the node
+they are about. Search with `/`; the open page is in the URL.
 
 MIT © Igor Kazhdan

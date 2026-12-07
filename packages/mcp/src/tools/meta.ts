@@ -1,8 +1,9 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { loadProject } from 'eventgraph-core';
+import { checkGraph, loadPreset, loadProject } from 'eventgraph-core';
 import { generateViewerHtml } from 'eventgraph-viewer';
 import { tool } from './define.js';
+import { presetsDirPath } from './presets.js';
 
 export function createMetaTools(projectDir: string) {
   return {
@@ -13,7 +14,8 @@ export function createMetaTools(projectDir: string) {
         // Rendered from the model as it is on disk now, not as it was at startup.
         const { config, graph } = loadProject(projectDir);
         const path = join(projectDir, '..', 'eventgraph-viewer.html');
-        writeFileSync(path, generateViewerHtml(graph, config.name));
+        const findings = checkGraph(graph, loadPreset(config.preset, presetsDirPath()));
+        writeFileSync(path, generateViewerHtml(graph, config.name, { findings }));
         return { path };
       },
     }),

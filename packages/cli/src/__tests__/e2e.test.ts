@@ -118,7 +118,7 @@ describe('E2E', () => {
 
     const html = readFileSync(viewerPath, 'utf-8');
     expect(html).toContain('Place Order');
-    expect(html).toContain('data-context="payments"');
-    expect(html).toContain('data-context="shipping"');
+    expect(html).toContain('"context":"payments"');
+    expect(html).toContain('"context":"shipping"');
   });
 });

@@ -1,6 +1,7 @@
 # Viewer prototypes (2026-12-07)
 
-Two throwaway prototypes for replacing the whole-graph viewer. Igor picked **B**.
+Two throwaway prototypes for replacing the whole-graph viewer. Igor picked **B**,
+which is now `packages/viewer`; these files are the record, not the source.
 
 - `b-pages.template.html`: one page per node in plain language (a screen: comes
   from, shows, can do here, goes to; an action: who, where, does, what happens,
