@@ -1,5 +1,6 @@
 import type { GraphNode } from './schema.js';
 import type { EventGraph } from './graph.js';
+import { lookupId } from './projections.js';
 
 interface QueryFilter {
   type?: string;
@@ -95,13 +96,7 @@ export class QueryEngine {
     return filter;
   }
 
-  private resolveNodeId(shortId: string): string | null {
-    if (shortId.includes('.')) {
-      return this.graph.getNode(shortId) ? shortId : null;
-    }
-    const allNodes = this.graph.getAllNodes();
-    const match = allNodes.find(n => n.id === shortId);
-    if (!match) return null;
-    return `${match.context}.${match.id}`;
+  private resolveNodeId(id: string): string | null {
+    return lookupId(this.graph, id) ?? null;
   }
 }

@@ -13,11 +13,29 @@ import { qualifiedId } from './schema.js';
 
 const idOf = (n: GraphNode) => qualifiedId(n.context, n.id);
 
-/** Resolves a bare id like "place-order" to "context.place-order". */
+/** Every node an id can mean: itself when it is a qualified id, else each node carrying that bare id. */
+function idCandidates(graph: EventGraph, id: string): string[] {
+  if (graph.getNode(id)) return [id];
+  return graph.getAllNodes().filter(n => n.id === id).map(idOf);
+}
+
+/** Resolves a bare id like "place-order" to "context.place-order"; undefined when none or several match. */
 export function resolveId(graph: EventGraph, id: string): string | undefined {
-  if (graph.getNode(id)) return id;
-  const matches = graph.getAllNodes().filter(n => n.id === id);
-  return matches.length === 1 ? idOf(matches[0]!) : undefined;
+  const candidates = idCandidates(graph, id);
+  return candidates.length === 1 ? candidates[0] : undefined;
+}
+
+/**
+ * Like `resolveId`, but an id naming nodes in several contexts throws instead
+ * of reading as "not found". Picking one of them silently is how a question
+ * about `order` used to get an answer about whichever context loaded first.
+ */
+export function lookupId(graph: EventGraph, id: string): string | undefined {
+  const candidates = idCandidates(graph, id);
+  if (candidates.length > 1) {
+    throw new Error(`"${id}" is ambiguous: ${candidates.join(', ')}. Use a qualified id.`);
+  }
+  return candidates[0];
 }
 
 export interface Slice {

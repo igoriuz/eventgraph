@@ -18,6 +18,7 @@ import {
   stringifyContextModel,
   EXTRACTORS,
   LANES,
+  lookupId,
 } from 'eventgraph-core';
 import { tool } from './define.js';
 import { presetsDirPath } from './presets.js';
@@ -54,12 +55,8 @@ export function createReadTools(projectDir: string) {
       },
       async run({ nodeId, depth }) {
         const { graph } = open();
-        let qualifiedId = nodeId;
-        if (!nodeId.includes('.')) {
-          const match = graph.getAllNodes().find(n => n.id === nodeId);
-          if (!match) return { direct: [], transitive: [], affectedContexts: [], crossContext: false, totalAffected: 0, risk: 'low' };
-          qualifiedId = `${match.context}.${match.id}`;
-        }
+        const qualifiedId = lookupId(graph, nodeId);
+        if (!qualifiedId) return { direct: [], transitive: [], affectedContexts: [], crossContext: false, totalAffected: 0, risk: 'low' };
 
         const result = analyzeImpact(graph, qualifiedId, { maxDepth: depth });
         return {

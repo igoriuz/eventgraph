@@ -21,6 +21,17 @@ afterEach(() => {
 });
 
 describe('impact', () => {
+  it('refuses a bare id that names a node in two contexts', () => {
+    mkdirSync(join(root, 'eventgraph', 'contexts', 'billing'), { recursive: true });
+    writeFileSync(join(root, 'eventgraph', 'eventgraph.yaml'), 'name: t\npreset: event-modeling\ncontexts: [app, billing]\n');
+    writeFileSync(join(root, 'eventgraph', 'contexts', 'billing', 'model.yaml'), 'context: billing\nnodes:\n  pay: { type: command }\n');
+    const { stdout, status } = tryCli('impact pay', { cwd: root });
+    expect(status).toBe(1);
+    expect(stdout).toContain('ambiguous');
+    expect(stdout).toContain('app.pay');
+    expect(stdout).toContain('billing.pay');
+  });
+
   it('refuses a depth that is not a positive number', () => {
     for (const depth of ['abc', '0', '-2']) {
       const { stdout, status } = tryCli(`impact pay --depth ${depth}`, { cwd: root });

@@ -20,6 +20,12 @@ describe('QueryEngine', () => {
     engine = new QueryEngine(graph);
   });
 
+  it('refuses a bare id that names a node in two contexts', () => {
+    graph.addNode({ id: 'place-order', type: 'command', label: 'Place Order', context: 'shipping' });
+    expect(() => engine.query('downstream:place-order')).toThrow(/ambiguous.*payments\.place-order.*shipping\.place-order/);
+    expect(engine.query('downstream:payments.place-order').map(n => n.id)).toContain('order-placed');
+  });
+
   it('filters by type', () => {
     const result = engine.query('type:event');
     expect(result).toHaveLength(1);
