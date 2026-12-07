@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { checkSemantics, type SemanticsSpec } from '../semantics/check.js';
 import { evaluate, parseExpr } from '../semantics/expr.js';
+import { replayTable } from '../semantics/traces.js';
 
 const formox = (): SemanticsSpec =>
   parse(readFileSync(join(import.meta.dirname, 'fixtures/formox-workout-session.yaml'), 'utf-8'));
@@ -24,6 +25,31 @@ describe('expression language', () => {
     expect(() => parseExpr('done +')).toThrow();
     expect(() => parseExpr('done ; 1')).toThrow(/cannot read/);
     expect(() => evaluate(parseExpr('phase + 1'), state)).toThrow(/expected a number/);
+  });
+});
+
+describe('replay table', () => {
+  it('reaches every state through a chain that starts at the initial one', () => {
+    const table = replayTable(formox());
+    expect(table.reachedBy[0]).toBeNull();
+    table.states.forEach((state, index) => {
+      let at = index;
+      for (let hops = 0; table.reachedBy[at] !== null; hops++) {
+        const via = table.transitions[table.reachedBy[at]!]!;
+        expect(via.to).toBe(at);
+        at = via.from;
+        expect(hops).toBeLessThan(table.states.length);
+      }
+      expect(at).toBe(0);
+    });
+  });
+
+  it('tries every command in every state, refusals included', () => {
+    const spec = formox();
+    const table = replayTable(spec);
+    expect(table.transitions).toHaveLength(table.states.length * Object.keys(spec.commands).length);
+    expect(table.transitions.some(t => t.refused === 'STEP_NOT_ALLOWED')).toBe(true);
+    expect(table.events).toEqual(Object.keys(spec.events));
   });
 });
 

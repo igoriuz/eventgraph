@@ -64,6 +64,11 @@ And when the warehouse is down, nothing says what happens to the reservation.
 - **Find gaps before they are code.** `check` asks which relationship is
   missing: an event nothing consumes, a command whose outcome nobody sees, a
   screen no path reaches, a policy that is not idempotent.
+- **Prove the behaviour.** Give an aggregate its state, refusal conditions and
+  effects, and `check` walks every reachable state: an invariant that some
+  sequence of allowed commands breaks comes back with that sequence.
+  `traces` turns the same walk into a table a test replays against the real
+  code. See [Behaviour](docs/behaviour.md).
 - **See what a change reaches.** `impact <node>` lists every flow a change sets
   off and everything that reads or calls what it changes.
 - **Keep model and code together.** `verify` checks that the model's pointers
@@ -121,6 +126,7 @@ Swift and Dart. Symlink or copy the folder into `~/.claude/skills/`.
 | [Checking](docs/checking.md) | `validate` vs `check`, the lanes, flags that say "deliberately" |
 | [Rules](docs/rules.md) | every rule and why it exists (generated) |
 | [Surfaces](docs/surfaces.md) | backends, CLIs and agent tools, the parity lane |
+| [Behaviour](docs/behaviour.md) | state, refusal conditions and effects on an aggregate, checked over every reachable state |
 | [Verify](docs/verify.md) | drift between model and code, contracts across codebases |
 | [Scaffold](docs/scaffold.md) | drafting a model from existing code |
 | [MCP](docs/mcp.md) | the server, client setup, its tools |

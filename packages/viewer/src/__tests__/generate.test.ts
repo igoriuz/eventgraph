@@ -84,6 +84,32 @@ describe('generateViewerHtml', () => {
     expect(element('page').innerHTML).toContain('App map');
   });
 
+  it('says an aggregate\'s behaviour in words and shows a finding\'s trace', () => {
+    const page = { innerHTML: '', scrollTop: 0 };
+    const stub = { innerHTML: '', scrollTop: 0, hidden: true, value: '', addEventListener() {} };
+    const document = { getElementById: (id: string) => (id === 'page' ? page : stub), addEventListener() {}, querySelectorAll: () => [], body: { addEventListener() {} } };
+    const graph = shop();
+    graph.addNode({ id: 'order', type: 'aggregate', label: 'Order', context: 'shop', data: { state: { status: ['open', 'placed'] }, initial: { status: 'open' } } });
+    const command = graph.getNode('shop.place-order')!;
+    command.data = { rejects: { ALREADY_PLACED: 'status == placed' }, emits: [{ events: ['order-placed'] }] };
+    graph.getNode('shop.order-placed')!.data = { effect: { status: 'placed' } };
+    const broken: Finding = { ...finding, rule: 'invariant-can-break', lane: 'behaviour', node: 'shop.place-order', trace: ['place-order → order-placed'] };
+    const html = generateViewerHtml(graph, 'shop', { findings: [broken] });
+    const script = html.slice(html.indexOf('<script>') + 8, html.lastIndexOf('</script>'));
+    const location = { hash: 'n=' + encodeURIComponent('shop.place-order') };
+    const { render } = new Function('document', 'window', 'location', script + '\nreturn { render };')(document, { addEventListener() {} }, location);
+
+    render();
+    expect(page.innerHTML).toContain('Refused with <b>ALREADY_PLACED</b> when status is placed');
+    expect(page.innerHTML).toContain('<li>place-order → order-placed</li>');
+    location.hash = 'n=' + encodeURIComponent('shop.order');
+    render();
+    expect(page.innerHTML).toContain('<b>status</b>: open · placed, starts at <b>open</b>');
+    location.hash = 'n=' + encodeURIComponent('shop.order-placed');
+    render();
+    expect(page.innerHTML).toContain('Sets <b>status</b> to placed');
+  });
+
   it('draws the app map when no screen is marked as the entry', () => {
     const graph = new EventGraph();
     graph.addNode({ id: 'a', type: 'screen', label: 'A', context: 'x' });

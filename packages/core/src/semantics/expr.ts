@@ -109,6 +109,18 @@ export function parseExpr(source: string): Expr {
   return result;
 }
 
+/** Every name an expression mentions: fields and enum literals alike. */
+export function namesIn(expr: Expr): string[] {
+  switch (expr.kind) {
+    case 'num': return [];
+    case 'name': return [expr.name];
+    case 'list': return expr.items.flatMap(namesIn);
+    case 'not': return namesIn(expr.operand);
+    case 'if': return [...namesIn(expr.cond), ...namesIn(expr.then), ...namesIn(expr.else)];
+    case 'binary': return [...namesIn(expr.left), ...namesIn(expr.right)];
+  }
+}
+
 /** A name is a state field when the state has one, else an enum literal. */
 export function evaluate(expr: Expr, state: State): Value {
   switch (expr.kind) {

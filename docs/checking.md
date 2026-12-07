@@ -13,7 +13,7 @@ keeps shape-only validation.
 
 ## Lanes
 
-Rules run in six lanes, reported in this order; `check --lane <lane>` narrows to
+Rules run in seven lanes, reported in this order; `check --lane <lane>` narrows to
 one. Every rule, with why it exists, is in [Rules](rules.md).
 
 | Lane | Asks | Runs |
@@ -22,6 +22,7 @@ one. Every rule, with why it exists, is in [Rules](rules.md).
 | `structure` | does every node have both halves: an event a consumer, a command an effect, a service call a failure path? | always |
 | `ux` | can each actor reach, issue and see the outcome of what they need? Structural only: nothing about visual design, copy or layout | always |
 | `backend` | idempotent policies, stated consistency, endpoints with a named caller | once the model declares a backend surface ([Surfaces](surfaces.md#backends)) |
+| `behaviour` | can any sequence of allowed commands break an invariant, leave a field's range, or trap an aggregate? Checked over every reachable state | once an aggregate declares `state` ([Behaviour](behaviour.md)) |
 | `parity` | can a CLI or agent tool reach everything the UI does? | once a `cli` or `tool` offers or reads something ([Surfaces](surfaces.md#surfaces-without-a-ui)) |
 | `platform` | is every node implemented on every declared platform? | once `eventgraph.yaml` declares `platforms` ([Verify](verify.md#two-codebases-one-product)) |
 

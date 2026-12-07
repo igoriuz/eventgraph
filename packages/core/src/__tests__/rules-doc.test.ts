@@ -19,6 +19,8 @@ const LANE_INTRO: Record<Lane, string> = {
   ux: 'Always on. Structural only: nothing about visual design, copy or layout, which are not graph problems.',
   backend:
     'Silent until the model declares an endpoint, consumer or job, or `backend: true` in eventgraph.yaml. See [Surfaces](surfaces.md#backends).',
+  behaviour:
+    'Silent until an aggregate declares `state`. See [Behaviour](behaviour.md).',
   parity:
     'Silent until a `cli` or `tool` surface offers or reads something. See [Surfaces](surfaces.md#surfaces-without-a-ui).',
   platform: 'Silent until eventgraph.yaml declares `platforms`. See [Verify](verify.md#two-codebases-one-product).',

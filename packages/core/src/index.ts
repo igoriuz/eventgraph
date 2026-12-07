@@ -102,6 +102,11 @@ export {
   type Rule,
   type Severity,
 } from './rules/index.js';
+export { checkSemantics } from './semantics/check.js';
+export type { SemanticsSpec, SemanticsReport, SemanticsFinding, Step } from './semantics/check.js';
+export { behaviourOf } from './semantics/from-graph.js';
+export { replayTable } from './semantics/traces.js';
+export type { ReplayTable, ReplayTransition } from './semantics/traces.js';
 export {
   addNodeToContext,
   addEdgeToContext,

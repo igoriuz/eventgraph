@@ -37,7 +37,7 @@ function commandPage(n) {
   const who = nodesIn(n.id, 'issues', 'actor');
   const where = nodesIn(n.id, 'offers');
   const f = flowOf(n);
-  const rejects = [].concat(n.data.rejects || []);
+  const rejects = Array.isArray(n.data.rejects) ? n.data.rejects : Object.keys(n.data.rejects || {});
   const services = nodesOut(n.id, 'calls');
   const failures = f.events.filter(e => e.data.failure);
   const ok = f.events.filter(e => !e.data.failure);
@@ -103,13 +103,36 @@ function genericPage(n) {
 
 // The context only tells something apart when there is more than one.
 const multiContext = new Set(DATA.nodes.map(n => n.context)).size > 1;
+// ---------- behaviour, in words, so a person can check what the checker proves ----------
+const say = c => esc(String(c)).replace(/ == /g, ' is ').replace(/ != /g, ' is not ').replace(/ in \[/g, ' is one of [').replace(/ implies /g, ', then ');
+function behaviourBox(n) {
+  const d = n.data, rows = [];
+  if (n.type === 'aggregate' && d.state && typeof d.state === 'object') {
+    rows.push(...Object.entries(d.state).map(([k, v]) => `<li><b>${esc(k)}</b>: ${Array.isArray(v) ? v.map(esc).join(' · ') : 'from ' + esc(String(v)).replace('..', ' to ')}${d.initial && k in d.initial ? `, starts at <b>${esc(d.initial[k])}</b>` : ''}</li>`));
+  }
+  if (d.rejects && !Array.isArray(d.rejects) && typeof d.rejects === 'object') {
+    rows.push(...Object.entries(d.rejects).map(([code, c]) => `<li>Refused with <b>${esc(code)}</b> when ${say(c)}</li>`));
+  }
+  if (Array.isArray(d.emits)) {
+    rows.push(...d.emits.map(b => `<li>${b.when ? 'When ' + say(b.when) : 'Otherwise'}: ${(b.events || []).map(id => byId.get(id) ? link(byId.get(id)) : esc(id)).join(', ')}</li>`));
+  }
+  if (d.effect && typeof d.effect === 'object') {
+    const changes = Object.entries(d.effect);
+    rows.push(changes.length ? `<li>Sets ${changes.map(([k, v]) => `<b>${esc(k)}</b> to ${say(v)}`).join(', ')}</li>` : '<li>Changes nothing in the state</li>');
+  }
+  if (d.holds !== undefined) rows.push(`<li>Always true: ${say(d.holds)}</li>`);
+  if (d.on_input) rows.push(`<li>About the input of a command, not the state: ${esc(d.on_input)}</li>`);
+  return rows.length ? `<div class="box"><h3>Behaviour</h3><ul class="behaviour">${rows.join('')}</ul></div>` : '';
+}
+
 function head(n) {
   return `<div class="kicker" style="--c:${color(n.type)}">${esc(kindWord(n))}${multiContext ? ' · ' + esc(n.context) : ''}</div><h1>${esc(n.label)}</h1>`;
 }
 function extras(n, more = '') {
+  more = behaviourBox(n) + more;
   const fs = findingsOf.get(n.id) || [];
   const src = n.data.implemented_by ? [].concat(Array.isArray(n.data.implemented_by) ? n.data.implemented_by : Object.entries(n.data.implemented_by).map(([p, v]) => p + ': ' + [].concat(v).join(', '))) : [];
-  return more + (fs.length ? `<div class="box"><h3>⚠ What eventgraph thinks is missing</h3>${fs.map(f => `<div class="finding ${f.severity}">${esc(f.message)}<small>${esc(f.hint)}</small></div>`).join('')}</div>` : '') +
+  return more + (fs.length ? `<div class="box"><h3>⚠ What eventgraph thinks is missing</h3>${fs.map(f => `<div class="finding ${f.severity}">${esc(f.message)}${f.trace ? `<ol class="trace">${f.trace.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}<small>${esc(f.hint)}</small></div>`).join('')}</div>` : '') +
     `<div class="box"><h3>In the code</h3>${src.length ? src.map(s => `<div class="mono">${esc(s)}</div>`).join('') : '<div class="none">not linked to code yet</div>'}<div class="mono" style="margin-top:8px">id: ${esc(n.id)}</div></div>`;
 }
 
