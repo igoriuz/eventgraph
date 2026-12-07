@@ -73,7 +73,7 @@ function printPointers(report: VerifyReport): void {
   for (const id of report.undeclared) {
     console.log(`! ${id}`);
     console.log(`  marked implemented but names no source`);
-    console.log(`  → add implemented_by, or drop the status back to draft\n`);
+    console.log(`  → add src, or drop status: implemented\n`);
   }
 }
 
@@ -94,7 +94,7 @@ function printContract(contract: ContractReport): void {
       if (issue.foundElsewhere) console.log(`    maybe handled in ${issue.foundElsewhere.join(', ')}, which this caller uses`);
     }
     const hinted = missing.some(issue => issue.foundElsewhere);
-    if (hinted) console.log(`  → if a file named above handles it for this caller, add that file to the caller's implemented_by`);
+    if (hinted) console.log(`  → if a file named above handles it for this caller, add that file to the caller's src`);
     console.log(`  → handle the code, or drop it from the command's rejects if the service no longer answers with it\n`);
   }
 }
@@ -111,7 +111,7 @@ function printReads(reads: ReadModelReadReport): void {
   for (const issue of reads.issues) {
     console.log(`✗ ${issue.reader}`);
     console.log(`  reads ${issue.readModel}, but ${issue.symbol} appears neither in its source nor in a file it uses`);
-    console.log(`  → read the core type, point implemented_by at the file that does, or drop the reads edge\n`);
+    console.log(`  → read the core type, point src at the file that does, or drop the reads edge\n`);
   }
 }
 
@@ -120,17 +120,17 @@ function printUnsearchable(report: FullVerifyReport): void {
   for (const id of report.contract.unsearchable) {
     console.log(`! ${id}`);
     console.log(`  issues or offers commands that reject, but its pointers matched no readable file`);
-    console.log(`  → point implemented_by at the caller's source, or the contract goes unchecked\n`);
+    console.log(`  → point src at the caller's source, or the contract goes unchecked\n`);
   }
   for (const id of report.cli.unsearchable) {
     console.log(`! ${id}`);
     console.log(`  offers commands, but its pointers matched no readable file`);
-    console.log(`  → point implemented_by at the subcommand's source, or its names go unchecked\n`);
+    console.log(`  → point src at the subcommand's source, or its names go unchecked\n`);
   }
   for (const id of report.reads.unsearchable) {
     console.log(`! ${id}`);
     console.log(`  reads a read-model with a #symbol, but its pointers matched no readable file`);
-    console.log(`  → point implemented_by at the reader's source, or the read goes unchecked\n`);
+    console.log(`  → point src at the reader's source, or the read goes unchecked\n`);
   }
 }
 

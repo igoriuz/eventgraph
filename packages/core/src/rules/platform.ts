@@ -56,7 +56,7 @@ defineRule(
           self,
           node,
           `built on ${built.join('/') || 'no platform'}, missing on ${missing.join('/')}`,
-          `Implement it on ${missing.join('/')}, or use a flat implemented_by list if it is deliberately platform-specific.`
+          `Implement it on ${missing.join('/')}, or use a flat src list if it is deliberately platform-specific.`
         ),
       ];
     })
@@ -77,7 +77,7 @@ defineRule(
           finding(
             self,
             node,
-            `implemented_by names undeclared platform "${p}"`,
+            `src names undeclared platform "${p}"`,
             `Add it to platforms in eventgraph.yaml, or fix the key. Declared: ${declaredPlatforms(g).join(', ')}.`
           )
         )
