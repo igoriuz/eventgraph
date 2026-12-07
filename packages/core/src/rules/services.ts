@@ -1,4 +1,4 @@
-import { defineRule, finding, flag, sources, targets } from './kit.js';
+import { defineRule, finding, flag, sources, targets, rejectionCodes } from './kit.js';
 
 /**
  * Services are the systems a core calls out to: an HTTP API, a payment
@@ -21,8 +21,7 @@ defineRule(
       .filter(c => targets(g, c, 'calls').some(s => s.type === 'service'))
       .filter(c => !targets(g, c, 'produces').some(e => flag(e, 'failure') === true))
       .filter(c => {
-        const rejects = flag<unknown[]>(c, 'rejects');
-        return !(Array.isArray(rejects) && rejects.length > 0);
+        return rejectionCodes(c).length === 0;
       })
       // A decision may accept the loss explicitly, as with headless senders.
       .filter(c => sources(g, c, 'affects', 'decision').length === 0)

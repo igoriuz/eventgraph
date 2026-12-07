@@ -1,0 +1,107 @@
+# The Formox workout session with its behaviour, as a compact context model.
+# Mirrors fixtures/formox-workout-session.yaml (the checker-level spec).
+context: training
+nodes:
+  workout-session:
+    type: aggregate
+    state:
+      phase: [none, warm-up, target, logging, resting, finished]
+      exercise: 0..1
+      set: 0..1
+      done: 0..4
+    initial: { phase: none, exercise: 0, set: 0, done: 0 }
+  finished-has-sets:
+    type: invariant
+    holds: phase == finished implies done > 0
+  begin-session:
+    type: command
+    rejects:
+      WORKOUT_RUNNING: phase in [warm-up, target, logging, resting]
+  complete-warm-up:
+    type: command
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != warm-up
+  complete-set:
+    type: command
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != target
+  log-set:
+    type: command
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != logging
+    emits:
+      - when: exercise == 1 and set == 1
+        events: [set-logged, session-finished]
+      - events: [set-logged]
+  end-rest:
+    type: command
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != resting
+  skip-exercise:
+    type: command
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != target
+    emits:
+      - when: exercise == 1 and done == 0
+        events: [exercise-skipped, session-discarded]
+      - when: exercise == 1
+        events: [exercise-skipped, session-finished]
+      - events: [exercise-skipped]
+  end-workout-early:
+    type: command
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+    emits:
+      - when: done == 0
+        events: [session-discarded]
+      - events: [session-finished]
+  session-started:
+    type: event
+    effect: { phase: warm-up, exercise: 0, set: 0, done: 0 }
+  warm-up-done: { type: event, effect: { phase: target } }
+  set-completed: { type: event, effect: { phase: logging } }
+  set-logged: { type: event, effect: { phase: resting, done: done + 1 } }
+  rest-ended:
+    type: event
+    effect:
+      phase: target
+      set: if set == 1 then 0 else set + 1
+      exercise: if set == 1 then exercise + 1 else exercise
+  exercise-skipped:
+    type: event
+    effect: { exercise: if exercise == 1 then exercise else exercise + 1, set: 0 }
+  session-finished: { type: event, ends_lifecycle: true, effect: { phase: finished } }
+  session-discarded: { type: event, ends_lifecycle: true, effect: { phase: none } }
+edges:
+  acts-on:
+    begin-session: [workout-session]
+    complete-warm-up: [workout-session]
+    complete-set: [workout-session]
+    log-set: [workout-session]
+    end-rest: [workout-session]
+    skip-exercise: [workout-session]
+    end-workout-early: [workout-session]
+  guards:
+    finished-has-sets: [workout-session]
+  produces:
+    begin-session: [session-started]
+    complete-warm-up: [warm-up-done]
+    complete-set: [set-completed]
+    log-set: [set-logged, session-finished]
+    end-rest: [rest-ended]
+    skip-exercise: [exercise-skipped, session-finished, session-discarded]
+    end-workout-early: [session-finished, session-discarded]
+  belongs-to:
+    session-started: [workout-session]
+    warm-up-done: [workout-session]
+    set-completed: [workout-session]
+    set-logged: [workout-session]
+    rest-ended: [workout-session]
+    exercise-skipped: [workout-session]
+    session-finished: [workout-session]
+    session-discarded: [workout-session]

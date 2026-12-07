@@ -94,6 +94,15 @@ rules:
   - read-model-consistency-unstated
   - command-no-rejection
   - failure-silenced
+  # Behaviour — silent until an aggregate declares state; then a bounded
+  # checker walks every reachable state (docs/behaviour.md)
+  - behaviour-incomplete
+  - invariant-can-break
+  - state-out-of-range
+  - lifecycle-trap
+  - command-never-succeeds
+  - refusal-never-happens
+  - event-never-happens
   # Parity — silent until a cli or tool surface offers or reads something
   - command-ui-only
   - read-model-ui-only

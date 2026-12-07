@@ -1,6 +1,7 @@
 import type { EventGraph } from '../graph.js';
 import type { PresetDefinition } from '../schema.js';
 import { allRules, getRule, LANES, type Finding, type Lane, type Rule } from './kit.js';
+import { withBehaviourCache } from '../semantics/from-graph.js';
 
 // Registering the rule modules is a side effect of importing them.
 import './structure.js';
@@ -9,6 +10,7 @@ import './platform.js';
 import './backend.js';
 import './parity.js';
 import './services.js';
+import './behaviour.js';
 
 export { allRules, getRule, LANES } from './kit.js';
 export type { Finding, Lane, Rule, Severity } from './kit.js';
@@ -29,7 +31,7 @@ export function checkGraph(graph: EventGraph, preset: PresetDefinition, options:
   const enabled = resolveRules(preset);
   const active = options.lane ? enabled.filter(r => r.lane === options.lane) : enabled;
 
-  return active.flatMap(rule => rule.check(graph)).sort(byUrgency(graph));
+  return withBehaviourCache(() => active.flatMap(rule => rule.check(graph))).sort(byUrgency(graph));
 }
 
 /**

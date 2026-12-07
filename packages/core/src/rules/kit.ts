@@ -4,7 +4,7 @@ import { qualifiedId } from '../schema.js';
 
 export type Severity = 'error' | 'warn';
 /** The lanes, in the order `check` reports them — the one list every adapter takes its choices from. */
-export const LANES = ['bootstrap', 'structure', 'ux', 'backend', 'parity', 'platform'] as const;
+export const LANES = ['bootstrap', 'structure', 'ux', 'backend', 'behaviour', 'parity', 'platform'] as const;
 export type Lane = (typeof LANES)[number];
 
 export interface Finding {
@@ -16,6 +16,8 @@ export interface Finding {
   message: string;
   /** The concrete next action — this is what `next` hands to an agent. */
   hint: string;
+  /** For behaviour findings: the shortest sequence of commands that reaches the problem. */
+  trace?: string[];
 }
 
 export interface Rule {
@@ -88,6 +90,16 @@ export function sources(
 /** A node's semantic flag, e.g. `terminal` on an event. */
 export function flag<T = unknown>(node: GraphNode, key: string): T | undefined {
   return node.data?.[key] as T | undefined;
+}
+
+/**
+ * The refusal codes a command declares. `rejects` is a list of codes, or a
+ * mapping from code to the condition under which it is the answer (behaviour).
+ */
+export function rejectionCodes(node: GraphNode): string[] {
+  const raw = node.data?.rejects;
+  const codes = Array.isArray(raw) ? raw : raw && typeof raw === 'object' ? Object.keys(raw) : [];
+  return codes.filter((c): c is string => typeof c === 'string' && c.length > 0);
 }
 
 export function hasFlag(node: GraphNode, key: string): boolean {

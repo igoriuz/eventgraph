@@ -10,6 +10,7 @@ eventgraph list / query             read the graph
 eventgraph validate                 shape: are types and edges legal?
 eventgraph check                    completeness: what is missing?
 eventgraph check --next 3           the most pressing gaps, in priority order
+eventgraph traces <aggregate>       its checked transitions as a replay table for tests (behaviour)
 eventgraph verify                   pointers resolve, screens know the rejections, CLI names exist, core read-models are read
 eventgraph slice <event>            the swimlane around one event
 eventgraph lifecycle <aggregate>    its events, the closing one last
@@ -30,6 +31,8 @@ node has a page in plain language:
   leads, and what each of its actions sets off;
 - an action: who does it, where, what happens, which shown data it updates,
   where that becomes visible, and what runs automatically after it;
+- anything with [behaviour](behaviour.md): its refusal conditions, branches,
+  effects or state, in words, so a person can check what the checker proves;
 - an event or a read-model: what causes it and where it ends up.
 
 The home page has an app map: the plain screens in columns by how many steps

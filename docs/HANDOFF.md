@@ -11,20 +11,25 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
 ### Claude next
 
 - **New direction (2026-12-07): the verified spec layer for AI agents.** Igor:
-  rebrand toward an AI tool, "formale verifikation wärs absolut". Concept with
-  releases and decisions in `docs/concept-verification.md`: R1 contract
-  generation (compiler-enforced model/code conformance, TS → Swift → Dart), R2
-  model semantics (state, guards, effects) + own bounded checker on the Formox
-  workout session, R3 Quint export + counterexamples in viewer/MCP, R4 rebrand
-  and 1.0. Decided 2026-12-07: TS → Swift → Dart, Formox first, wording, and the
-  name stays eventgraph. Checker: own bounded checker + Quint export (Igor
-  ok'd). R2 spike done 2026-12-07 (`docs/spikes/r2-semantics.md`): own
-  expression language, checker in `packages/core/src/semantics/` (not wired into
-  the CLI yet); on the Formox session it found two real mistakes in the first
-  draft. Next: semantics into the model format, a `behaviour` lane in `check`,
-  trace replay against the Swift handlers. Logo work
-  can resume for the name eventgraph; first directions in ~/Private/applogodesigner/work/eventgraph-v2
-  (the "staircase", boxes ending in an empty slot, is the one worth keeping).
+  rebrand toward an AI tool, "formale verifikation wärs absolut"; name stays
+  eventgraph. Concept: `docs/concept-verification.md`.
+  - **R2 built (2026-12-07, unreleased):** `behaviour` lane. Aggregates declare
+    `state`/`initial`, commands `rejects` as code → condition and `emits`
+    branches, events `effect`, invariants `holds` (or `on_input`). A bounded
+    checker (`packages/core/src/semantics/`) walks every reachable state; seven
+    rules report broken invariants, out-of-range writes, traps, dead commands,
+    unreachable refusals, unemitted events and gaps, with the shortest trace.
+    `eventgraph traces <aggregate>` writes the replay table; the viewer says
+    conditions and effects in words. Docs: `docs/behaviour.md`.
+  - **First real use: Formox** `workout-session` (merged in ~/Private/formox):
+    60 transitions per state × 44 states = 660, all replayed against
+    `Core.handle` by `WorkoutSessionModelTests`, green; a seeded mismatch is
+    caught (466 of 660 differ).
+  - **Next:** R1 contract generation (TS → Swift → Dart); R3 Quint export;
+    policies across aggregates in the checker; release 0.6.0 (Igor decides,
+    `view --slice/--type/--depth` removal is a behaviour change, `rejects`
+    may now be a mapping).
+
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
   (hook, quickstart, agent setup, a docs table); the reference moved to

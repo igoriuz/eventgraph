@@ -6,6 +6,7 @@ function print(findings: Finding[], total: number): void {
   for (const f of findings) {
     console.log(`${f.severity === 'error' ? '✗' : '!'} ${f.node}`);
     console.log(`  ${f.message}  [${f.rule}]`);
+    f.trace?.forEach((step, i) => console.log(`    ${i + 1}. ${step}`));
     console.log(`  → ${f.hint}\n`);
   }
   const errors = findings.filter(f => f.severity === 'error').length;

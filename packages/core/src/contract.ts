@@ -4,7 +4,7 @@ import { qualifiedId } from './schema.js';
 import { pointersOf } from './verify.js';
 import { relative } from 'node:path';
 import { foundIn, ignoringCase, referencedBy, sourceFilesOf, sourceFilesUnder } from './source-search.js';
-import { HUMAN_KINDS, kindOf } from './rules/kit.js';
+import { HUMAN_KINDS, kindOf, rejectionCodes } from './rules/kit.js';
 
 /**
  * Checks that whoever issues a command knows the ways it can refuse.
@@ -53,13 +53,6 @@ export interface ContractReport {
   unsearchable: string[];
 }
 
-/** The rejection codes declared on a command, if any. */
-function rejectsOf(node: GraphNode): string[] {
-  const raw = node.data?.rejects;
-  if (!Array.isArray(raw)) return [];
-  return raw.filter((c): c is string => typeof c === 'string' && c.length > 0);
-}
-
 /**
  * The commands a caller can meet a refusal from: those an actor issues, or
  * those a surface offers.
@@ -91,7 +84,7 @@ export function verifyRejectionHandling(graph: EventGraph, sourceRoot: string): 
     const expected = new Map<string, string>();
     for (const command of commandsCalledBy(graph, caller)) {
       const commandId = qualifiedId(command.context, command.id);
-      for (const code of rejectsOf(command)) {
+      for (const code of rejectionCodes(command)) {
         if (!expected.has(code)) expected.set(code, commandId);
       }
     }

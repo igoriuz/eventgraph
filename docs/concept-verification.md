@@ -89,7 +89,8 @@ Each stands alone.
    R2: model/code drift becomes a compile error. Test on one trial project.
 2. **R2 Semantics + bounded checker** on one aggregate first (Formox workout
    session), then the expression language for everyone. Counterexamples in
-   `check` output.
+   `check` output. *Built 2026-12-07: behaviour lane, `traces` replay table,
+   Formox session replayed against its core ([behaviour.md](behaviour.md)).*
 3. **R3 Quint export** and counterexamples in the viewer and MCP, phrased for
    agents: the trace plus the node to change.
 4. **R4 Rebrand and 1.0**: name, logo, site, npm packages (the old names keep a

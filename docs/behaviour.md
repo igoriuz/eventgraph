@@ -1,0 +1,141 @@
+# Behaviour
+
+Structure says *what is connected*: this command produces that event. Behaviour
+says *what happens*: when the command refuses, which event it emits in which
+state, and what the event changes. With both in the model, `check` walks every
+state an aggregate can reach and proves, within the declared ranges, that
+
+- no sequence of allowed commands breaks an invariant,
+- no event sets a field outside its declared values,
+- the aggregate can always still end,
+- every command can succeed somewhere, every refusal can happen, every event
+  can be emitted.
+
+A broken property comes back with the **shortest sequence of commands** that
+breaks it, in the model's own words.
+
+## Opting in
+
+Behaviour is per aggregate. Give it `state` and `initial`; from then on
+everything acting on it says what it does. An aggregate without `state` is not
+touched, so a model opts in one aggregate at a time.
+
+```yaml
+nodes:
+  workout-session:
+    type: aggregate
+    state:                          # every field has a finite set of values
+      phase: [none, warm-up, target, logging, resting, finished]
+      exercise: 0..1                # an integer range
+      done: 0..4
+    initial: { phase: none, exercise: 0, done: 0 }
+
+  finished-has-sets:
+    type: invariant                 # guards workout-session
+    holds: phase == finished implies done > 0
+
+  log-set:
+    type: command                   # acts-on workout-session
+    rejects:                        # code: when it is the answer; first match wins
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != logging
+    emits:                          # first branch whose condition holds
+      - when: exercise == 1 and done == 3
+        events: [set-logged, session-finished]
+      - events: [set-logged]
+
+  set-logged:
+    type: event                     # belongs-to workout-session
+    effect: { phase: resting, done: done + 1 }
+  session-finished:
+    type: event
+    ends_lifecycle: true
+    effect: { phase: finished }
+```
+
+What each node type carries:
+
+| Node | Key | Means |
+| --- | --- | --- |
+| aggregate | `state` | field → list of values, or `"min..max"` |
+| aggregate | `initial` | the value of every field before the first command |
+| command (`acts-on`) | `rejects` | refusal code → condition, checked in order |
+| command (`acts-on`) | `emits` | branches `{ when, events }`; may be left out when the command produces exactly one event of the aggregate |
+| event (`belongs-to`) | `effect` | field → new value, computed from the state before the event; `{}` when it changes nothing modelled |
+| invariant (`guards`) | `holds` | condition true in every reachable state |
+| invariant (`guards`) | `on_input: <reason>` | the rule is about a command's input (a load above zero), so it lives in that command's `rejects`, not in the state |
+
+Events a command emits that belong to another aggregate (a "next loads decided"
+in the training log) are allowed in `emits` and change nothing here. Events with
+`ends_lifecycle` are the ends the aggregate must always still reach, unless it
+is `immortal`.
+
+## Conditions
+
+A small language with nothing that can loop, so every check terminates:
+
+| | |
+| --- | --- |
+| values | numbers, the values listed in `state`, field names, `true`, `false` |
+| arithmetic | `done + 1`, `done - 1` (spaces around the minus: `warm-up` is one value) |
+| comparison | `== != < <= > >=`, `phase in [none, finished]` |
+| logic | `and or not implies`, parentheses |
+| choice | `if set == 1 then 0 else set + 1` |
+
+A name that is neither a field nor one of their values is reported, so a
+misspelt `finshed` cannot quietly make a condition false.
+
+## What a finding looks like
+
+```
+✗ training.finished-has-sets
+  breaks after 4 step(s), ending in phase=finished, exercise=1, set=0, done=0  [invariant-can-break]
+    1. begin-session → session-started
+    2. complete-warm-up → warm-up-done
+    3. skip-exercise → exercise-skipped
+    4. skip-exercise → exercise-skipped, session-finished
+  → Add a refusal to a command on the trace, correct an effect, or correct the invariant.
+```
+
+The same trace is in the finding's `trace` field for agents (MCP
+`eventgraph_check`, `check --json`). The rules are listed under
+[behaviour in Rules](rules.md#behaviour).
+
+## Choosing the ranges
+
+The check is exhaustive *within* the declared ranges: `exercise: 0..1` checks a
+workout of two exercises, not of twenty. Most mistakes in this kind of logic sit
+at the edges (the last exercise, an empty session), and they show up with two
+or three of each, which keeps the state space small and the check fast. Fields
+whose exact value never changes what is allowed (a load in kilograms, a rest
+time) stay out of the state.
+
+## What it proves and what it does not
+
+It proves the model. Whether the code does what the model says is the job of
+[verify](verify.md) and of tests; `eventgraph traces` writes every checked
+transition as a path a test can replay against the real code
+(see [Replaying traces](#replaying-traces)).
+
+Policies across aggregates (redelivery, interleaving of two aggregates) are not
+part of the check yet.
+
+## Replaying traces
+
+```bash
+eventgraph traces workout-session -o Tests/workout-session.traces.json
+```
+
+writes the checked state space as a table: every reachable state, every command
+tried in every one of them with the events it emits or the code it is refused
+with, and for each state the transition that first reached it. A test in the
+app's own language walks that chain from the initial state, runs the command
+against the real code, and compares events, refusal and state. One test then
+covers every transition the checker saw, and regenerating the table after a
+model change turns every new or changed rule into a failing test until the
+code follows.
+
+What the test has to provide is the mapping in both directions: model command
+→ real command (with an argument where one is needed), real event → model id,
+and real state → model fields. Formox's `WorkoutSessionModelTests.swift` does
+this in about 150 lines for 660 transitions.
