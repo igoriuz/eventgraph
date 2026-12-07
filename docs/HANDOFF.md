@@ -37,13 +37,13 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     file (fragments across contexts need one multi-doc file) and writes new
     nodes in block style.
   - **Released in 0.6.0 (2026-12-07).**
-  - **R1 built (2026-12-07, unreleased):** `eventgraph contract --lang
+  - **R1 built (2026-12-07, released in 0.7.0):** `eventgraph contract --lang
     ts|swift|dart [-o file] [--check]` (`packages/core/src/codegen/`). Tests
     compile the output with tsc, swiftc and `dart analyze` (the latter two skip
     where the tool is missing, e.g. CI). Formox: `ModelContract.generated.swift`
     + `ModelContractTests` (Rejection equals the model's codes). Docs:
-    `docs/contract.md`. Next: R3 Quint export, policies across aggregates,
-    release 0.7.0.
+    `docs/contract.md`. Next: R3 Quint export (Igor ok'd quint via npx and
+    Apalache), policies across aggregates.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
@@ -192,10 +192,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.6.0 (tag `v0.6.0`, 2026-12-07). A release needs the
+Released is 0.7.0 (tag `v0.7.0`, 2026-12-07). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.7.0 adds (additive): `eventgraph contract --lang ts|swift|dart [-o] [--check]`.
 
 What 0.6.0 changed for someone on 0.5.x:
 - **Breaking for `view`:** the swimlane view is gone with `--slice`, `--type` and
