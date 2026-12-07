@@ -93,7 +93,9 @@ Each stands alone.
    session), then the expression language for everyone. Counterexamples in
    `check` output. *Built 2026-12-07: behaviour lane, `traces` replay table,
    Formox session replayed against its core ([behaviour.md](behaviour.md)).*
-3. **R3 Quint export** and counterexamples in the viewer and MCP, phrased for
+3. **R3 Quint export** *(built 2026-12-07: `eventgraph quint`; Apalache verifies
+   the Formox session; counterexamples in viewer and MCP were already there via
+   the finding's trace)* and counterexamples in the viewer and MCP, phrased for
    agents: the trace plus the node to change.
 4. **R4 Rebrand and 1.0**: name, logo, site, npm packages (the old names keep a
    deprecation pointer).

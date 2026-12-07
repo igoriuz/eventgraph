@@ -106,6 +106,7 @@ export { checkSemantics } from './semantics/check.js';
 export type { SemanticsSpec, SemanticsReport, SemanticsFinding, Step } from './semantics/check.js';
 export { behaviourOf } from './semantics/from-graph.js';
 export { replayTable } from './semantics/traces.js';
+export { renderQuint } from './semantics/quint.js';
 export { contractModel, type ContractModel } from './codegen/contract-model.js';
 export { renderTypeScript } from './codegen/typescript.js';
 export { renderSwift, swiftCase } from './codegen/swift.js';

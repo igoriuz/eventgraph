@@ -42,8 +42,13 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     compile the output with tsc, swiftc and `dart analyze` (the latter two skip
     where the tool is missing, e.g. CI). Formox: `ModelContract.generated.swift`
     + `ModelContractTests` (Rejection equals the model's codes). Docs:
-    `docs/contract.md`. Next: R3 Quint export (Igor ok'd quint via npx and
-    Apalache), policies across aggregates.
+    `docs/contract.md`. 
+  - **R3 built (2026-12-08, unreleased):** `eventgraph quint <aggregate>`
+    (`packages/core/src/semantics/quint.ts`). Quint 0.35 via npx and Apalache
+    (Java 21) both pass the Formox session and catch the seeded first-draft bug
+    with the same 4-step trace. The real-Quint test runs only with
+    `EVENTGRAPH_QUINT=1` (needs network). Next: policies across aggregates in
+    the checker (and the Quint export), release 0.8.0.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
