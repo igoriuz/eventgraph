@@ -1,0 +1,7 @@
+name: payments
+version: 1
+preset: event-modeling
+agent:
+  write: prompt
+contexts:
+  - payments

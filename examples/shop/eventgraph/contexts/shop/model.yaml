@@ -1,0 +1,23 @@
+context: shop
+nodes:
+  customer:       { type: actor }
+  order:          { type: aggregate, immortal: true }
+  place-order:    { type: command }
+  order-placed:   { type: event }
+  order-summary:  { type: read-model, consistency: immediate }
+  checkout:       { type: screen, entry: true }
+  reserve-stock:  { type: policy, idempotent: true }
+  reserve:        { type: command }
+  stock-reserved: { type: event, terminal: shown in the warehouse tool }
+  warehouse-api:  { type: service }
+edges:
+  issues:      { customer: [place-order] }
+  sees:        { customer: [checkout] }
+  offers:      { checkout: [place-order] }
+  produces:    { place-order: [order-placed], reserve: [stock-reserved] }
+  acts-on:     { place-order: [order], reserve: [order] }
+  belongs-to:  { order-placed: [order], stock-reserved: [order] }
+  projects-to: { order-placed: [order-summary] }
+  triggers:    { order-placed: [reserve-stock] }
+  invokes:     { reserve-stock: [reserve] }
+  calls:       { reserve: [warehouse-api] }
