@@ -51,7 +51,7 @@ interface NonCode {
  * the damage stays in that line. An unterminated comment or template literal
  * runs to the end of the file.
  */
-function nonCodeAt(content: string, at: number): NonCode | undefined {
+export function nonCodeAt(content: string, at: number): NonCode | undefined {
   const char = content[at];
 
   if (char === '/' && content[at + 1] === '/') {

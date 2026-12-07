@@ -118,6 +118,10 @@ describe('endpoint extraction', () => {
     expect(labels(`// don't cache\napp.get('/health', healthHandler);`)).toEqual(['GET /health']);
   });
 
+  it('is not derailed by a bracket in a regex literal', () => {
+    expect(labels(`app.get('/codes', { query: /[}]/ }, listCodes);`)).toEqual(['GET /codes']);
+  });
+
   it('still reads a call feeding a value as a client, however it is written', () => {
     expect(labels(`const res = await api.get('/trips');`)).toEqual([]);
     expect(labels(`function f() { return api.get('/trips'); }`)).toEqual([]);
