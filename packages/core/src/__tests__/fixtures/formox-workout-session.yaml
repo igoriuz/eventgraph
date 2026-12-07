@@ -1,0 +1,86 @@
+# Formox workout-session, corrected after the checker's two findings (see
+# docs/spikes/r2-semantics.md). Approximates
+state:
+  phase: [none, warm-up, target, logging, resting, finished]
+  exercise: 0..1
+  set: 0..1
+  done: 0..4
+initial: { phase: none, exercise: 0, set: 0, done: 0 }
+commands:
+  begin-session:
+    rejects:
+      WORKOUT_RUNNING: phase in [warm-up, target, logging, resting]
+    emits: [{ events: [session-started] }]
+  complete-warm-up:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != warm-up
+    emits: [{ events: [warm-up-done] }]
+  complete-set:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != target
+    emits: [{ events: [set-completed] }]
+  log-set:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != logging
+    emits:
+      - when: exercise == 1 and set == 1
+        events: [set-logged, session-finished]
+      - events: [set-logged]
+  end-rest:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != resting
+    emits: [{ events: [rest-ended] }]
+  undo-last-set:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != resting
+    emits: [{ events: [set-taken-back] }]
+  skip-exercise:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != target
+    emits:
+      - when: exercise == 1 and done == 0
+        events: [exercise-skipped, session-discarded]
+      - when: exercise == 1
+        events: [exercise-skipped, session-finished]
+      - events: [exercise-skipped]
+  change-load:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != target
+    emits: [{ events: [load-changed] }]
+  extend-rest:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+      STEP_NOT_ALLOWED: phase != resting
+    emits: [{ events: [rest-extended] }]
+  end-workout-early:
+    rejects:
+      NO_ACTIVE_WORKOUT: phase in [none, finished]
+    emits:
+      - when: done == 0
+        events: [session-discarded]
+      - events: [session-finished]
+events:
+  session-started: { phase: warm-up, exercise: 0, set: 0, done: 0 }
+  warm-up-done: { phase: target }
+  set-completed: { phase: logging }
+  set-logged: { phase: resting, done: done + 1 }
+  rest-ended:
+    phase: target
+    set: if set == 1 then 0 else set + 1
+    exercise: if set == 1 then exercise + 1 else exercise
+  set-taken-back: { phase: logging, done: done - 1 }
+  exercise-skipped: { exercise: if exercise == 1 then exercise else exercise + 1, set: 0 }
+  load-changed: {}
+  rest-extended: {}
+  session-finished: { phase: finished }
+  session-discarded: { phase: none }
+invariants:
+  finished-has-sets: phase == finished implies done > 0
+ends: [session-finished, session-discarded]
