@@ -36,10 +36,8 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     ignores the same span issued directly by a scheduler; `apply` validates per
     file (fragments across contexts need one multi-doc file) and writes new
     nodes in block style.
-  - **Next:** R1 contract generation (TS → Swift → Dart); R3 Quint export;
-    policies across aggregates in the checker; release 0.6.0 (Igor decides,
-    `view --slice/--type/--depth` removal is a behaviour change, `rejects`
-    may now be a mapping).
+  - **Released in 0.6.0 (2026-12-07).** Next: R1 contract generation (TS →
+    Swift → Dart), then R3 Quint export, policies across aggregates.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
@@ -188,10 +186,23 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.5.0 (tag `v0.5.0`, 2026-11-18), which is `main`. A release needs the
+Released is 0.6.0 (tag `v0.6.0`, 2026-12-07). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.6.0 changed for someone on 0.5.x:
+- **Breaking for `view`:** the swimlane view is gone with `--slice`, `--type` and
+  `--depth`; `view` writes plain-language pages with an app map, `--focus`
+  opens one node's page.
+- New `behaviour` lane (seven rules, silent until an aggregate declares
+  `state`), `eventgraph traces`, `list --json`, traces in `check` output and
+  in the finding's `trace` field.
+- `rejects` may be a mapping code → condition; every reader takes both forms.
+- `command-no-rejection` is satisfied by codes in `rejects`;
+  `open-question-blocking` takes `resolved: <answer>`; `validate` refuses
+  dotted node ids; ambiguous bare ids in `query`/`impact` are refused instead
+  of resolved silently.
 
 What 0.5.0 changed for someone on 0.4.1 (all additive; no verdict changes
 unless a read-model pointer carries a `#symbol`):

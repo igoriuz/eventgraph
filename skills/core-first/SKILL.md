@@ -16,7 +16,7 @@ Concept and decisions behind this: `docs/core-concept.md` in the eventgraph repo
 (this skill lives in its `skills/` folder).
 
 **Running eventgraph.** `eventgraph <cmd>` below means the CLI from npm, pinned to the
-minor version this skill was written against: `npx -y eventgraph-cli@0.5 <cmd>`. Check
+minor version this skill was written against: `npx -y eventgraph-cli@0.6 <cmd>`. Check
 `command -v eventgraph` first; a project may have it installed.
 
 ## References — read before writing code
@@ -99,7 +99,12 @@ start the code before the model is clean.
    literal), then the screen. View state stays in the shell.
 6. **Test.** At least one test per flow at core or CLI level: the happy path
    and each code in `rejects`. A policy gets a test that the first command's
-   event leads to the second command's outcome.
+   event leads to the second command's outcome. For an aggregate with real
+   rules (phases, limits, a "last item" case), give it behaviour (`state`,
+   `rejects` as code → condition, `emits` branches, `effect`, `holds`; see
+   eventgraph's docs/behaviour.md): `check` then walks every reachable state,
+   and `eventgraph traces <aggregate>` gives a table one test replays against
+   the core (Formox: `WorkoutSessionModelTests`).
 7. **Point the model at the code.** `src:` on command, aggregate, read-model,
    policy, and on each surface. Then `eventgraph verify`.
 8. **Done** when check, verify and the tests are green. Commit model and code
