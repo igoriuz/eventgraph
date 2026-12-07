@@ -68,6 +68,15 @@ describe('MCP read tools', () => {
     expect(result.risk).toBe('low');
   });
 
+  it('eventgraph_impact refuses a bare id that names a node in two contexts', async () => {
+    mkdirSync(join(TMP, 'eventgraph', 'contexts', 'shipping'), { recursive: true });
+    writeFileSync(join(TMP, 'eventgraph', 'eventgraph.yaml'), 'name: test\nversion: 1\npreset: event-modeling\ncontexts: [payments, shipping]\n');
+    writeFileSync(join(TMP, 'eventgraph', 'contexts', 'shipping', 'model.yaml'), 'context: shipping\nnodes:\n  order-placed: { type: event }\n');
+    const tools = createReadTools(projectDir);
+
+    await expect(tools.eventgraph_impact.run({ nodeId: 'order-placed' })).rejects.toThrow(/ambiguous/);
+  });
+
   it('eventgraph_get_node returns a single node', async () => {
     const tools = createReadTools(projectDir);
 

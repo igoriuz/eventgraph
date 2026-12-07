@@ -41,7 +41,7 @@ export function registerAddCommand(program: Command): void {
     .option('-l, --label <label>', 'Human-readable label')
     .option('-c, --context <context>', 'Target context')
     .option('-s, --set <key=value>', 'Set a semantic flag; repeatable', collect, [])
-    .option('--src <path>', 'Source pointer for implemented_by; repeatable', collect, [])
+    .option('--src <path>', 'Source pointer (src); repeatable', collect, [])
     .action((type, id, opts) => {
       const projectDir = findProjectDir();
       if (!projectDir) {

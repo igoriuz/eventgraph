@@ -279,18 +279,50 @@ export function extractSpacetime(
   const rawReducers = parseReducers(sources);
   if (rawTables.size === 0 && rawReducers.length === 0) return EMPTY();
 
-  const nodes: ContextModelNode[] = [];
-  const edges: GraphEdge[] = [];
-  const notes: string[] = [];
+  const draft = EMPTY();
 
   // The event log is not an aggregate: it is where the events are written down.
   const eventLogs = new Set(
     [...rawTables.values()].filter(t => t.isEventLog).map(t => t.name)
   );
 
-  // Aggregates, one per declared table. Keyed by the kebab form, because a
-  // table declared as `lobby_settings` is written as `ctx.db.lobbySettings`
-  // and subscribed to as `tables.lobbySettings`.
+  const tables = addAggregates(draft, rawTables, eventLogs, ids);
+  const { reducers, events } = addCommands(draft, rawReducers, tables, ids);
+
+  draft.notes.push(
+    `${reducers.size} reducer(s) read as commands and ${tables.size} table(s) as aggregates`
+  );
+  if (events > 0) {
+    draft.notes.push(
+      `${events} event(s) named by rows written to the ${[...eventLogs].join(', ')} log`
+    );
+    draft.notes.push('which aggregate each event belongs to is modelling, so no belongs-to edge is drawn');
+  } else if (rawReducers.length > 0) {
+    draft.notes.push('no event log found, so the events a command produces are still unmodelled');
+  }
+
+  const owner = options.owner ?? new Map<string, string>();
+  if (owner.size === 0) {
+    if (tables.size > 0) draft.notes.push('no screens were found, so no subscription edges were drawn');
+    return draft;
+  }
+
+  addClientSeam(draft, sources, screenReach(sources, owner), tables, reducers, ids);
+  draft.notes.push(...visibilityNotes(tables, reducers));
+  return draft;
+}
+
+/**
+ * Aggregates, one per declared table. Keyed by the kebab form, because a
+ * table declared as `lobby_settings` is written as `ctx.db.lobbySettings`
+ * and subscribed to as `tables.lobbySettings`.
+ */
+function addAggregates(
+  draft: SpacetimeResult,
+  rawTables: Map<string, ParsedTable>,
+  eventLogs: Set<string>,
+  ids: IdSet
+): Map<string, Table> {
   const tables = new Map<string, Table>();
   for (const [name, table] of rawTables) {
     if (eventLogs.has(name)) continue;
@@ -307,10 +339,18 @@ export function extractSpacetime(
     // and the reader still never see anything.
     if (!table.public) data.subscribable = false;
 
-    nodes.push({ id, type: 'aggregate', label: titleise(id), data });
+    draft.nodes.push({ id, type: 'aggregate', label: titleise(id), data });
   }
+  return tables;
+}
 
-  // Commands, one per reducer, with the aggregates they write.
+/** Commands, one per reducer, with the aggregates they write and the events they log. */
+function addCommands(
+  draft: SpacetimeResult,
+  rawReducers: Array<Omit<Reducer, 'id'>>,
+  tables: Map<string, Table>,
+  ids: IdSet
+): { reducers: Map<string, Reducer>; events: number } {
   const reducers = new Map<string, Reducer>();
   const eventIds = new Map<string, string>();
 
@@ -327,52 +367,46 @@ export function extractSpacetime(
     // already spells out, which is what the invariants will be written from.
     if (raw.rejections.size > 0) data.rejects = [...raw.rejections].sort();
 
-    nodes.push({ id, type: 'command', label: titleise(id), data });
+    draft.nodes.push({ id, type: 'command', label: titleise(id), data });
 
     const actsOn = new Set<string>();
     for (const written of raw.writes) {
       const target = tables.get(kebab(written));
       if (target) actsOn.add(target.id);
     }
-    for (const target of actsOn) edges.push({ from: id, to: target, type: 'acts-on' });
+    for (const target of actsOn) draft.edges.push({ from: id, to: target, type: 'acts-on' });
 
     for (const event of raw.events) {
       let eventId = eventIds.get(event);
       if (!eventId) {
         eventId = ids.claim(kebab(event));
         eventIds.set(event, eventId);
-        nodes.push({
+        draft.nodes.push({
           id: eventId,
           type: 'event',
           label: titleise(eventId),
           data: { implemented_by: [raw.file], status: 'implemented' },
         });
       }
-      edges.push({ from: id, to: eventId, type: 'produces' });
+      draft.edges.push({ from: id, to: eventId, type: 'produces' });
     }
   }
+  return { reducers, events: eventIds.size };
+}
 
-  notes.push(
-    `${reducers.size} reducer(s) read as commands and ${tables.size} table(s) as aggregates`
-  );
-  if (eventIds.size > 0) {
-    notes.push(
-      `${eventIds.size} event(s) named by rows written to the ${[...eventLogs].join(', ')} log`
-    );
-    notes.push('which aggregate each event belongs to is modelling, so no belongs-to edge is drawn');
-  } else if (rawReducers.length > 0) {
-    notes.push('no event log found, so the events a command produces are still unmodelled');
-  }
-
-  // --- the client seam -----------------------------------------------------
-
-  const owner = options.owner ?? new Map<string, string>();
-  if (owner.size === 0) {
-    if (tables.size > 0) notes.push('no screens were found, so no subscription edges were drawn');
-    return { nodes, edges, notes };
-  }
-
-  const reach = screenReach(sources, owner);
+/**
+ * The client seam: `useTable(tables.x)` is a screen reading a projection and
+ * `conn.reducers.x(…)` a screen offering a command, credited to every screen
+ * that reaches the file it sits in.
+ */
+function addClientSeam(
+  draft: SpacetimeResult,
+  sources: ScaffoldSource[],
+  reach: Map<string, Set<string>>,
+  tables: Map<string, Table>,
+  reducers: Map<string, Reducer>,
+  ids: IdSet
+): void {
   const views = new Map<string, string>();
   const seen = new Set<string>();
   let readEdges = 0;
@@ -397,7 +431,7 @@ export function extractSpacetime(
       if (!table.view) {
         table.view = ids.claim(pluralise(table.id), `${table.id}-view`);
         views.set(table.name, table.view);
-        nodes.push({
+        draft.nodes.push({
           id: table.view,
           type: 'read-model',
           label: titleise(table.view),
@@ -409,7 +443,7 @@ export function extractSpacetime(
         const key = `${screen}->${table.view}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        edges.push({ from: screen, to: table.view, type: 'reads' });
+        draft.edges.push({ from: screen, to: table.view, type: 'reads' });
         readEdges++;
       }
     }
@@ -425,23 +459,27 @@ export function extractSpacetime(
         const key = `${screen}->${command.id}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        edges.push({ from: screen, to: command.id, type: 'offers' });
+        draft.edges.push({ from: screen, to: command.id, type: 'offers' });
         offerEdges++;
       }
     }
   }
 
   if (views.size > 0) {
-    notes.push(
+    draft.notes.push(
       `${views.size} subscribed table(s) also modelled as read-models; SpacetimeDB writes and reads the same row`
     );
   }
-  if (readEdges > 0) notes.push(`${readEdges} read edge(s) from useTable subscriptions`);
-  if (offerEdges > 0) notes.push(`${offerEdges} offer edge(s) from reducer calls`);
+  if (readEdges > 0) draft.notes.push(`${readEdges} read edge(s) from useTable subscriptions`);
+  if (offerEdges > 0) draft.notes.push(`${offerEdges} offer edge(s) from reducer calls`);
   if (unknownReducer > 0) {
-    notes.push(`${unknownReducer} reducer call(s) named no declared reducer`);
+    draft.notes.push(`${unknownReducer} reducer call(s) named no declared reducer`);
   }
+}
 
+/** Tables no client reads yet, and tables no client is allowed to read. */
+function visibilityNotes(tables: Map<string, Table>, reducers: Map<string, Reducer>): string[] {
+  const notes: string[] = [];
   const unread = [...tables.values()].filter(t => !t.view && t.public);
   if (unread.length > 0) {
     notes.push(`${unread.length} public table(s) no screen subscribes to: ${unread.map(t => t.id).join(', ')}`);
@@ -464,6 +502,5 @@ export function extractSpacetime(
       `${unreadable.length} table(s) written but not public, so no client may subscribe: ${unreadable.join(', ')}`
     );
   }
-
-  return { nodes, edges, notes };
+  return notes;
 }

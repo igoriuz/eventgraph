@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { analyzeImpact } from 'eventgraph-core';
+import { analyzeImpact, lookupId } from 'eventgraph-core';
 import { loadOrFail, formatNode } from '../util.js';
 
 export function registerImpactCommand(program: Command): void {
@@ -11,14 +11,16 @@ export function registerImpactCommand(program: Command): void {
     .action((nodeId, opts) => {
       const { graph } = loadOrFail();
 
-      let qualifiedId = nodeId;
-      if (!nodeId.includes('.')) {
-        const match = graph.getAllNodes().find(n => n.id === nodeId);
-        if (!match) {
-          console.error(`Node not found: ${nodeId}`);
-          process.exit(1);
-        }
-        qualifiedId = `${match.context}.${match.id}`;
+      let qualifiedId: string | undefined;
+      try {
+        qualifiedId = lookupId(graph, nodeId);
+      } catch (error) {
+        console.error(`Error: ${(error as Error).message}`);
+        process.exit(1);
+      }
+      if (!qualifiedId) {
+        console.error(`Node not found: ${nodeId}`);
+        process.exit(1);
       }
 
       const maxDepth = Number(opts.depth);

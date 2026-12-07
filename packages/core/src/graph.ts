@@ -87,33 +87,15 @@ export class EventGraph {
   }
 
   getDownstream(startId: string, maxDepth = Infinity): GraphNode[] {
-    const visited = new Set<string>();
-    const result: GraphNode[] = [];
-    const queue: Array<{ id: string; depth: number }> = [{ id: startId, depth: 0 }];
-
-    while (queue.length > 0) {
-      const { id, depth } = queue.shift()!;
-      if (visited.has(id)) continue;
-      visited.add(id);
-
-      if (id !== startId) {
-        const node = this.nodes.get(id);
-        if (node) result.push(node);
-      }
-
-      if (depth < maxDepth) {
-        for (const edge of this.getOutgoingEdges(id)) {
-          if (!visited.has(edge.to)) {
-            queue.push({ id: edge.to, depth: depth + 1 });
-          }
-        }
-      }
-    }
-
-    return result;
+    return this.walk(startId, maxDepth, id => this.getOutgoingEdges(id).map(e => e.to));
   }
 
   getUpstream(startId: string, maxDepth = Infinity): GraphNode[] {
+    return this.walk(startId, maxDepth, id => this.getIncomingEdges(id).map(e => e.from));
+  }
+
+  /** Breadth-first from `startId` along `next`, the start itself excluded. */
+  private walk(startId: string, maxDepth: number, next: (id: string) => string[]): GraphNode[] {
     const visited = new Set<string>();
     const result: GraphNode[] = [];
     const queue: Array<{ id: string; depth: number }> = [{ id: startId, depth: 0 }];
@@ -129,10 +111,8 @@ export class EventGraph {
       }
 
       if (depth < maxDepth) {
-        for (const edge of this.getIncomingEdges(id)) {
-          if (!visited.has(edge.from)) {
-            queue.push({ id: edge.from, depth: depth + 1 });
-          }
+        for (const neighbour of next(id)) {
+          if (!visited.has(neighbour)) queue.push({ id: neighbour, depth: depth + 1 });
         }
       }
     }

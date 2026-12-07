@@ -2,6 +2,7 @@ import type { ContextModelNode, GraphEdge } from '../schema.js';
 import { extractNavigation } from './navigation.js';
 import { IdSet, kebab, titleise } from './naming.js';
 import type { ScaffoldSource } from './sources.js';
+import { nonCodeAt } from './text.js';
 
 /**
  * Finds the outside edge of the system: HTTP endpoints on the server and
@@ -76,30 +77,13 @@ function bindsHandler(content: string, callStart: number, from: number): boolean
   let depth = 1;
 
   for (let i = from; i < limit; i++) {
+    const skip = nonCodeAt(content, i);
+    if (skip) {
+      i = skip.end;
+      continue;
+    }
+
     const char = content[i]!;
-
-    if (char === '/' && content[i + 1] === '/') {
-      const end = content.indexOf('\n', i);
-      if (end === -1) return false;
-      i = end;
-      continue;
-    }
-    if (char === '/' && content[i + 1] === '*') {
-      const end = content.indexOf('*/', i + 2);
-      if (end === -1) return false;
-      i = end + 1;
-      continue;
-    }
-
-    if (char === '"' || char === "'" || char === '`') {
-      const quote = char;
-      for (i++; i < limit; i++) {
-        if (content[i] === '\\') i++;
-        else if (content[i] === quote) break;
-      }
-      continue;
-    }
-
     if (char === '(' || char === '[' || char === '{') depth++;
     else if (char === ')' || char === ']' || char === '}') {
       depth--;
@@ -117,16 +101,10 @@ function startsCallable(content: string, from: number, limit: number): boolean {
     const char = content[i]!;
     if (/\s/.test(char)) continue;
 
-    if (char === '/' && content[i + 1] === '/') {
-      const end = content.indexOf('\n', i);
-      if (end === -1) return false;
-      i = end;
-      continue;
-    }
-    if (char === '/' && content[i + 1] === '*') {
-      const end = content.indexOf('*/', i + 2);
-      if (end === -1) return false;
-      i = end + 1;
+    // Only comments are skipped: a string or a regex literal is the argument.
+    const skip = nonCodeAt(content, i);
+    if (skip?.kind === 'comment') {
+      i = skip.end;
       continue;
     }
 
