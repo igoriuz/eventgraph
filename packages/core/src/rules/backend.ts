@@ -1,5 +1,5 @@
 import type { EventGraph } from '../graph.js';
-import { BACKEND_KINDS, defineRule, finding, flag, hasFlag, idOf, kindOf, sources, targets } from './kit.js';
+import { BACKEND_KINDS, defineRule, finding, flag, hasFlag, idOf, kindOf, sources, targets, rejectionCodes } from './kit.js';
 
 /**
  * Completeness rules for a model that describes a backend.
@@ -133,7 +133,7 @@ defineRule(
     severity: 'warn',
     lane: 'backend',
     about:
-      'A command that upholds an invariant can refuse. If refusal produces no event, the caller is told nothing and the refusal cannot be observed, alerted on, or counted.',
+      'A command that upholds an invariant can refuse. If the refusal neither produces an event nor comes back to the caller as a code in rejects, the caller is told nothing and the refusal cannot be observed, alerted on, or counted. A code in rejects is enough when the caller hears it synchronously; verify then checks that every caller handles it.',
   },
   (g, self) => {
     if (!isBackend(g)) return [];
@@ -141,12 +141,13 @@ defineRule(
       .getNodesByType('command')
       .filter(c => targets(g, c, 'enforces').length > 0)
       .filter(c => !targets(g, c, 'produces').some(e => flag(e, 'failure') === true))
+      .filter(c => rejectionCodes(c).length === 0)
       .map(c =>
         finding(
           self,
           c,
           `enforces ${targets(g, c, 'enforces').length} invariant(s) but models no rejection`,
-          'Add the event produced when the invariant refuses the command and set data.failure on it.'
+          'List the codes it answers with in rejects, or add the event produced when the invariant refuses the command and set data.failure on it.'
         )
       );
   }

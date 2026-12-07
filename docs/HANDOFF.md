@@ -22,9 +22,20 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     `eventgraph traces <aggregate>` writes the replay table; the viewer says
     conditions and effects in words. Docs: `docs/behaviour.md`.
   - **First real use: Formox** `workout-session` (merged in ~/Private/formox):
-    60 transitions per state × 44 states = 660, all replayed against
+    15 commands × 44 states = 660 transitions, all replayed against
     `Core.handle` by `WorkoutSessionModelTests`, green; a seeded mismatch is
     caught (466 of 660 differ).
+  - **Evemly friction (2026-12-07, from the Evemly session, report in
+    ~/Private/evemly/docs/reviews/2026-12-07-eventgraph-findings.md):** fixed:
+    `command-no-rejection` accepts `rejects`, `resolved` takes the answer as a
+    string, `validate` refuses dotted node ids, `list --json`. Open, need
+    design: an edge for "command/read-model reads another aggregate" (impact
+    misses cross-aggregate invariants and access rules); read-models calling a
+    service; time-derived state (closed/revealed/expired without an event) in
+    lifecycles; one purge ending several aggregates; `policy-spans-aggregates`
+    ignores the same span issued directly by a scheduler; `apply` validates per
+    file (fragments across contexts need one multi-doc file) and writes new
+    nodes in block style.
   - **Next:** R1 contract generation (TS → Swift → Dart); R3 Quint export;
     policies across aggregates in the checker; release 0.6.0 (Igor decides,
     `view --slice/--type/--depth` removal is a behaviour change, `rejects`
