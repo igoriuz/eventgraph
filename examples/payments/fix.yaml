@@ -1,0 +1,9 @@
+context: payments
+nodes:
+  email-receipt:   { type: policy, idempotent: true }
+  ledger:          { type: read-model, consistency: eventual }
+  receipt-bounced: { type: event, failure: true }
+edges:
+  produces:    { send-receipt: [receipt-bounced] }
+  belongs-to:  { receipt-bounced: [payment] }
+  projects-to: { receipt-bounced: [ledger] }

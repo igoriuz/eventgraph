@@ -1,0 +1,41 @@
+context: payments
+nodes:
+  merchant:         { type: actor, headless: true, retried: the merchant SDK retries until it gets an answer }
+  finance:          { type: actor }
+  payment:          { type: aggregate }
+  psp:              { type: service, label: Payment service provider }
+  mailer:           { type: service, label: Mail API }
+
+  take-payment:     { type: command, rejects: [CARD_DECLINED] }
+  send-receipt:     { type: command }
+  settle-payments:  { type: command, triggered_by: nightly job }
+
+  payment-taken:    { type: event }
+  payment-declined: { type: event, failure: true }
+  receipt-sent:     { type: event, terminal: the customer reads it in their inbox }
+  payments-settled: { type: event, ends_lifecycle: true }
+
+  email-receipt:    { type: policy }
+  ledger:           { type: read-model }
+  one-charge-per-order: { type: invariant }
+
+  payments-api:     { type: screen, label: POST /payments, kind: endpoint }
+  ledger-api:       { type: screen, label: GET /ledger, kind: endpoint }
+  settle-job:       { type: screen, kind: job }
+edges:
+  issues:      { merchant: [take-payment] }
+  sees:        { merchant: [payments-api], finance: [ledger-api] }
+  offers:      { payments-api: [take-payment], settle-job: [settle-payments] }
+  reads:       { ledger-api: [ledger] }
+  produces:
+    take-payment:    [payment-taken, payment-declined]
+    send-receipt:    [receipt-sent]
+    settle-payments: [payments-settled]
+  acts-on:     { take-payment: [payment], send-receipt: [payment], settle-payments: [payment] }
+  belongs-to:  { payment-taken: [payment], payment-declined: [payment], receipt-sent: [payment], payments-settled: [payment] }
+  projects-to: { payment-taken: [ledger], payment-declined: [ledger], payments-settled: [ledger] }
+  triggers:    { payment-taken: [email-receipt] }
+  invokes:     { email-receipt: [send-receipt] }
+  calls:       { take-payment: [psp], send-receipt: [mailer] }
+  enforces:    { take-payment: [one-charge-per-order] }
+  guards:      { one-charge-per-order: [payment] }

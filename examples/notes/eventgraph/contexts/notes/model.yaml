@@ -1,0 +1,48 @@
+context: notes
+nodes:
+  writer:          { type: actor }
+  note:            { type: aggregate }
+
+  add-note:        { type: command }
+  edit-note:       { type: command, rejects: [NOTE_ARCHIVED] }
+  archive-note:    { type: command }
+  reorder-notes:   { type: command, ui_only: dragging is the interface; the order is plain data }
+
+  note-added:      { type: event }
+  note-edited:     { type: event }
+  note-archived:   { type: event, ends_lifecycle: true }
+  notes-reordered: { type: event }
+
+  note-list:       { type: read-model, consistency: immediate }
+  archived-is-read-only: { type: invariant }
+
+  list-screen:     { type: screen, entry: true }
+  editor-screen:   { type: screen }
+  add-cli:         { type: screen, kind: cli }
+  edit-cli:        { type: screen, kind: cli }
+  list-cli:        { type: screen, kind: cli }
+  notes-tool:      { type: screen, kind: tool }
+edges:
+  issues:       { writer: [add-note, edit-note, archive-note, reorder-notes] }
+  sees:         { writer: [list-screen, editor-screen] }
+  offers:
+    list-screen:   [add-note, archive-note, reorder-notes]
+    editor-screen: [edit-note]
+    add-cli:       [add-note]
+    edit-cli:      [edit-note]
+    notes-tool:    [add-note, edit-note]
+  navigates-to: { list-screen: [editor-screen], editor-screen: [list-screen] }
+  reads:
+    list-screen: [note-list]
+    list-cli:    [note-list]
+    notes-tool:  [note-list]
+  produces:
+    add-note:      [note-added]
+    edit-note:     [note-edited]
+    archive-note:  [note-archived]
+    reorder-notes: [notes-reordered]
+  acts-on:      { add-note: [note], edit-note: [note], archive-note: [note], reorder-notes: [note] }
+  belongs-to:   { note-added: [note], note-edited: [note], note-archived: [note], notes-reordered: [note] }
+  projects-to:  { note-added: [note-list], note-edited: [note-list], note-archived: [note-list], notes-reordered: [note-list] }
+  enforces:     { edit-note: [archived-is-read-only] }
+  guards:       { archived-is-read-only: [note] }

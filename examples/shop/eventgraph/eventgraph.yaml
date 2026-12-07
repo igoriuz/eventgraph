@@ -1,0 +1,7 @@
+name: shop
+version: 1
+preset: event-modeling
+agent:
+  write: prompt
+contexts:
+  - shop

@@ -8,7 +8,8 @@
     "build": "pnpm -r run build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/cli/tsconfig.json && tsc --noEmit -p packages/viewer/tsconfig.json && tsc --noEmit -p packages/mcp/tsconfig.json"
+    "lint": "tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p packages/cli/tsconfig.json && tsc --noEmit -p packages/viewer/tsconfig.json && tsc --noEmit -p packages/mcp/tsconfig.json",
+    "docs:gen": "EVENTGRAPH_WRITE_DOCS=1 vitest run rules-doc examples"
   },
   "devDependencies": {
     "@types/node": "^26.1.1",

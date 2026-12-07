@@ -1,0 +1,8 @@
+context: shop
+nodes:
+  stock-unavailable: { type: event, failure: true }
+edges:
+  reads:       { checkout: [order-summary] }
+  produces:    { reserve: [stock-unavailable] }
+  belongs-to:  { stock-unavailable: [order] }
+  projects-to: { stock-reserved: [order-summary], stock-unavailable: [order-summary] }

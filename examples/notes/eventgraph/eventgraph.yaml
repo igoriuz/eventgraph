@@ -1,0 +1,7 @@
+name: notes
+version: 1
+preset: event-modeling
+agent:
+  write: prompt
+contexts:
+  - notes
