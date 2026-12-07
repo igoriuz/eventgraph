@@ -299,13 +299,14 @@ defineRule(
   (g, self) =>
     g
       .getNodesByType('question')
-      .filter(q => flag(q, 'resolved') !== true && targets(g, q, 'blocks').length > 0)
+      // The answer itself counts: "resolved: Stripe Checkout" says more than "resolved: true".
+      .filter(q => !hasFlag(q, 'resolved') && targets(g, q, 'blocks').length > 0)
       .map(q =>
         finding(
           self,
           q,
           `open question blocks ${targets(g, q, 'blocks').length} node(s)`,
-          'Answer it and set data.resolved, or record the call as a decision.'
+          'Answer it and set data.resolved (true, or the answer itself), or record the call as a decision.'
         )
       )
 );

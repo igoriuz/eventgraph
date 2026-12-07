@@ -60,7 +60,7 @@ Silent until the model declares an endpoint, consumer or job, or `backend: true`
 
 | Rule | | Why |
 | --- | --- | --- |
-| `command-no-rejection` | ! | A command that upholds an invariant can refuse. If refusal produces no event, the caller is told nothing and the refusal cannot be observed, alerted on, or counted. |
+| `command-no-rejection` | ! | A command that upholds an invariant can refuse. If the refusal neither produces an event nor comes back to the caller as a code in rejects, the caller is told nothing and the refusal cannot be observed, alerted on, or counted. A code in rejects is enough when the caller hears it synchronously; verify then checks that every caller handles it. |
 | `endpoint-anonymous` | ✗ | An endpoint that names no caller has no stated authorisation. Some endpoints genuinely are public, but that has to be a decision rather than an omission — the two look identical in code and differ only in intent. |
 | `failure-silenced` | ✗ | A rejection marked terminal is a swallowed error. `terminal` says "nothing reacts, deliberately", which is a defensible call for a success and almost never one for a failure — an unobserved refusal cannot be alerted on or counted. An unconsumed failure that is *not* marked terminal is already reported by event-no-consumer, so this rule deliberately covers only what that one lets through. |
 | `policy-not-idempotent` | ✗ | Across a real message boundary delivery is at-least-once, so every policy will eventually run twice on the same event. A policy that is not safe to repeat is a double-charge or a duplicate row waiting for a retry to happen. A policy the code runs inside the triggering write (same_transaction) crosses no boundary and is never redelivered. |

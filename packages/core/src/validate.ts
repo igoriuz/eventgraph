@@ -20,6 +20,22 @@ export function loadPreset(name: string, presetsDir: string): PresetDefinition {
 }
 
 /** A node's type must be one the preset knows, and a surface's kind one the rules know. */
+/**
+ * A dot separates context from id, so a node whose own id has one ("shared.guest"
+ * defined inside shared) becomes "shared.shared.guest": valid-looking, and
+ * unreachable by the qualified id everyone else uses.
+ */
+function dottedIds(graph: EventGraph): ValidationError[] {
+  return graph
+    .getAllNodes()
+    .filter(node => node.id.includes('.'))
+    .map(node => ({
+      type: 'invalid-name' as const,
+      message: `Node "${node.context}.${node.id}" has a dot in its id; remove the context prefix from its definition, qualify only references from other contexts`,
+      nodeId: `${node.context}.${node.id}`,
+    }));
+}
+
 function nodeErrors(graph: EventGraph, preset: PresetDefinition): ValidationError[] {
   const errors: ValidationError[] = [];
   for (const node of graph.getAllNodes()) {
@@ -47,7 +63,7 @@ function nodeErrors(graph: EventGraph, preset: PresetDefinition): ValidationErro
 
 export function validateGraph(graph: EventGraph, preset: PresetDefinition): ValidationError[] {
   const isPermissive = preset.nodeTypes.length === 0 && preset.edgeTypes.length === 0;
-  const errors: ValidationError[] = isPermissive ? [] : nodeErrors(graph, preset);
+  const errors: ValidationError[] = [...dottedIds(graph), ...(isPermissive ? [] : nodeErrors(graph, preset))];
 
   for (const edge of graph.getAllEdges()) {
     const fromNode = graph.getNode(edge.from);

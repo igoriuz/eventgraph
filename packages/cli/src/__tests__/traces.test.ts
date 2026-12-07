@@ -18,6 +18,16 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
+describe('list --json', () => {
+  it('prints the nodes with qualified ids, filters applied', () => {
+    const { stdout, status } = tryCli('list --json --type invariant', { cwd: root });
+    expect(status).toBe(0);
+    expect(JSON.parse(stdout)).toEqual([
+      { id: 'training.finished-has-sets', type: 'invariant', label: 'Finished Has Sets', data: { holds: 'phase == finished implies done > 0' } },
+    ]);
+  });
+});
+
 describe('traces', () => {
   it('writes the checked transitions as a replay table', () => {
     const { stdout, status } = tryCli('traces workout-session -o table.json', { cwd: root });

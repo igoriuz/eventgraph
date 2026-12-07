@@ -32,6 +32,14 @@ describe('validateGraph', () => {
     expect(errors).toHaveLength(0);
   });
 
+  it('rejects a node id with a dot, which no qualified id can reach', () => {
+    graph.addNode({ id: 'shared.guest', type: 'command', label: 'Guest', context: 'shared' });
+    const errors = validateGraph(graph, EVENT_MODELING_PRESET);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({ type: 'invalid-name', nodeId: 'shared.shared.guest' });
+    expect(errors[0].message).toContain('remove the context prefix');
+  });
+
   it('rejects unknown node types', () => {
     graph.addNode({ id: 'x', type: 'unknown-type', label: 'X', context: 'c' });
     const errors = validateGraph(graph, EVENT_MODELING_PRESET);

@@ -210,6 +210,14 @@ describe('each backend rule', () => {
     expect(backendHits(g)).toContain('command-no-rejection');
   });
 
+  it('command-no-rejection accepts refusal codes returned to the caller instead of an event', () => {
+    const g = serviceGraph();
+    g.removeNode('app.refused');
+    const command = g.getAllNodes().find(n => n.type === 'command' && g.getOutgoingEdges(n.context + '.' + n.id).some(e => e.type === 'enforces'))!;
+    command.data = { ...command.data, rejects: ['OVER_LIMIT'] };
+    expect(backendHits(g)).not.toContain('command-no-rejection');
+  });
+
   // The rule this one must NOT duplicate is event-no-consumer, which already
   // covers an unconsumed failure. Only a *silenced* one gets through it.
   it('failure-silenced covers exactly what event-no-consumer lets through', () => {
