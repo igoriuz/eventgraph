@@ -97,16 +97,16 @@ Each stands alone.
 
 ## Decisions
 
-1. R1 language order: TypeScript → Swift → Dart. *Proposed.*
-2. Checker: own bounded checker (D) built in, Quint export (B) second. *Proposed.*
-3. First aggregate for R2: Formox workout session. *Proposed.*
+1. R1 language order: TypeScript → Swift → Dart. *Decided 2026-12-07.*
+2. Checker: own bounded checker (D) built in, Quint export (B) second. *Recommended; Igor asked which is better, answer pending his ok.*
+3. First aggregate for R2: Formox workout session. *Decided 2026-12-07 (Igor: Formox or teeveebuddy, either is fine).*
 4. Expression language: a small own syntax in the YAML, or an existing one (CEL
    subset). *Open; the spike decides.*
-5. Name for R4. Candidates free on npm on 2026-12-07: `specgraph`, `verigraph`,
+5. Name: **keep eventgraph** (decided 2026-12-07); the new direction goes into the tagline, not the name. R4 becomes "1.0 and the new story" without renaming packages. Candidates that were free on npm on 2026-12-07, for the record: `specgraph`, `verigraph`,
    `gapproof`, `provenflow`, `tracespec`, `specloop`, `sealspec`,
    `groundspec`. Taken: proofline, flowspec, flowproof, specward. *Igor.*
 6. Wording: say "formally verified" only for what R2/R3 check; until then
-   "complete by construction". *Proposed.*
+   "complete by construction". *Decided 2026-12-07.*
 
 ## Assumptions
 
