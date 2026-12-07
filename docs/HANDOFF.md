@@ -17,8 +17,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
   model semantics (state, guards, effects) + own bounded checker on the Formox
   workout session, R3 Quint export + counterexamples in viewer/MCP, R4 rebrand
   and 1.0. Decided 2026-12-07: TS → Swift → Dart, Formox first, wording, and the
-  name stays eventgraph. Open: Igor's ok on the checker (own bounded checker +
-  Quint export); then the R2 spike (expression language, decision 4). Logo work
+  name stays eventgraph. Checker: own bounded checker + Quint export (Igor
+  ok'd). R2 spike done 2026-12-07 (`docs/spikes/r2-semantics.md`): own
+  expression language, checker in `packages/core/src/semantics/` (not wired into
+  the CLI yet); on the Formox session it found two real mistakes in the first
+  draft. Next: semantics into the model format, a `behaviour` lane in `check`,
+  trace replay against the Swift handlers. Logo work
   can resume for the name eventgraph; first directions in ~/Private/applogodesigner/work/eventgraph-v2
   (the "staircase", boxes ending in an empty slot, is the one worth keeping).
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code

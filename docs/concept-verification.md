@@ -100,8 +100,8 @@ Each stands alone.
 1. R1 language order: TypeScript → Swift → Dart. *Decided 2026-12-07.*
 2. Checker: own bounded checker (D) built in, Quint export (B) second. *Recommended; Igor asked which is better, answer pending his ok.*
 3. First aggregate for R2: Formox workout session. *Decided 2026-12-07 (Igor: Formox or teeveebuddy, either is fine).*
-4. Expression language: a small own syntax in the YAML, or an existing one (CEL
-   subset). *Open; the spike decides.*
+4. Expression language: own small syntax. *Decided by the R2 spike 2026-12-07
+   ([spikes/r2-semantics.md](spikes/r2-semantics.md)).*
 5. Name: **keep eventgraph** (decided 2026-12-07); the new direction goes into the tagline, not the name. R4 becomes "1.0 and the new story" without renaming packages. Candidates that were free on npm on 2026-12-07, for the record: `specgraph`, `verigraph`,
    `gapproof`, `provenflow`, `tracespec`, `specloop`, `sealspec`,
    `groundspec`. Taken: proofline, flowspec, flowproof, specward. *Igor.*
