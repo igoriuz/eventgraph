@@ -16,9 +16,10 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
   generation (compiler-enforced model/code conformance, TS → Swift → Dart), R2
   model semantics (state, guards, effects) + own bounded checker on the Formox
   workout session, R3 Quint export + counterexamples in viewer/MCP, R4 rebrand
-  and 1.0. Next: Igor confirms decisions 1-3 and 6 and picks a name (5); then
-  the R2 spike (expression language, decision 4). Logo work paused until the name
-  stands; first directions in ~/Private/applogodesigner/work/eventgraph-v2
+  and 1.0. Decided 2026-12-07: TS → Swift → Dart, Formox first, wording, and the
+  name stays eventgraph. Open: Igor's ok on the checker (own bounded checker +
+  Quint export); then the R2 spike (expression language, decision 4). Logo work
+  can resume for the name eventgraph; first directions in ~/Private/applogodesigner/work/eventgraph-v2
   (the "staircase", boxes ending in an empty slot, is the one worth keeping).
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
