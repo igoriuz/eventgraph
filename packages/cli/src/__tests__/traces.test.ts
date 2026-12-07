@@ -28,6 +28,15 @@ describe('list --json', () => {
   });
 });
 
+describe('quint', () => {
+  it('writes the behaviour as a Quint module', () => {
+    const { stdout, status } = tryCli('quint workout-session', { cwd: root });
+    expect(status).toBe(0);
+    expect(stdout).toContain('module workoutSession {');
+    expect(stdout).toContain('val allInvariants = and {');
+  });
+});
+
 describe('traces', () => {
   it('writes the checked transitions as a replay table', () => {
     const { stdout, status } = tryCli('traces workout-session -o table.json', { cwd: root });

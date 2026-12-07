@@ -120,6 +120,25 @@ transition as a path a test can replay against the real code
 Policies across aggregates (redelivery, interleaving of two aggregates) are not
 part of the check yet.
 
+## Checking it again with Quint
+
+eventgraph's own checker is small and fast, which is what an agent's loop needs.
+For an independent answer from an established tool, export the same behaviour
+as a [Quint](https://quint-lang.org) module:
+
+```bash
+eventgraph quint workout-session -o workout_session.qnt
+npx @informalsystems/quint run    workout_session.qnt --invariant=allInvariants   # random simulation
+npx @informalsystems/quint verify workout_session.qnt --invariant=allInvariants   # Apalache, needs Java
+```
+
+Every field becomes a variable, every emits branch one action (enabled when no
+refusal holds, its own condition holds and no earlier branch's does), and
+`allInvariants` joins the invariants with "every field stays in its range".
+On the Formox workout session, Apalache finds no violation in any run of up to
+15 steps; on the first draft (the missing discard branch) it returns the same
+four-step counterexample as `check`.
+
 ## Replaying traces
 
 ```bash
