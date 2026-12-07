@@ -199,15 +199,13 @@ anything but a positive whole number; `check`, `verify`, `validate` and
 
 ### Igor decides
 
-- **Viewer redesign (raised 2026-12-07).** The viewer draws the whole graph as one
-  swimlane canvas: formox is 11,500 px wide, teeveebuddy (690 nodes) 99,000 px,
-  edges a hairball, the detail panel shows only `fields`. It contradicts the
-  "don't render everything" principle in docs/commands.md. Proposal: a browser,
-  not a poster: search + node list with finding badges on the left, the
-  1-2 hop neighbourhood of the selected node as a small swimlane in the middle,
-  details (flags, src, edges as links, findings) on the right, the node in the
-  URL hash. Waiting for Igor's go and direction.
-
+- **Viewer redesign (2026-12-07): direction picked, build next.** The old viewer
+  draws the whole graph as one canvas (formox 11,500 px wide, teeveebuddy 99,000 px).
+  Two prototypes in `docs/viewer-prototype/`; Igor liked **B** ("ziemlich nice"):
+  a page per node in plain language plus an app map of the screens on the home
+  page. Prototype A (neighbourhood graph with edge types) was "noch nicht ganz
+  intuitiv". Next: build B as the new `eventgraph view`, replacing the old
+  layout in packages/viewer; the data it needs is nodes, edges and `check` findings.
 - **Release 3 scope, after both trials.** Recommendation: generate the
   contract only — command and event types with their ids, rejection enums and
   the CLI subcommand names — from the model (Formox: 8 touch points per

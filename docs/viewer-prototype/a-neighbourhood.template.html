@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>eventgraph — __NAME__</title>
+<style>
+:root {
+  --bg: #f7f7f5; --panel: #ffffff; --line: #e4e4e0; --text: #1d1d1b; --muted: #77776f; --soft: #f0f0ec;
+  --accent: #4f46e5; --error: #d92d20; --warn: #c27803;
+  --actor: #475467; --screen: #7c3aed; --read-model: #0e9f6e; --command: #2563eb; --event: #e8820c;
+  --policy: #db2777; --aggregate: #0891b2; --invariant: #0891b2; --service: #64748b; --decision: #a16207; --question: #a16207;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141413; --panel: #1c1c1a; --line: #2e2e2b; --text: #ecebe6; --muted: #9a998f; --soft: #252523; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: grid; grid-template-rows: 48px 1fr; }
+button { font: inherit; color: inherit; }
+header { display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header .name { font-weight: 600; white-space: nowrap; }
+header .name small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.search { position: relative; flex: 0 1 460px; }
+.search input { width: 100%; height: 32px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: var(--text); padding: 0 34px 0 10px; font: inherit; outline: none; }
+.search input:focus { border-color: var(--accent); background: var(--panel); }
+.search kbd { position: absolute; right: 8px; top: 7px; }
+kbd { font: 11px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: var(--panel); }
+.results { position: absolute; top: 36px; left: 0; right: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.14); max-height: 60vh; overflow: auto; z-index: 10; padding: 4px; }
+.results[hidden] { display: none; }
+.trail { display: flex; gap: 4px; overflow: hidden; flex: 1; justify-content: flex-end; }
+.trail button { border: 0; background: none; color: var(--muted); padding: 2px 6px; border-radius: 6px; cursor: pointer; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+.trail button:hover { background: var(--soft); color: var(--text); }
+.trail .sep { color: var(--line); }
+main { display: grid; grid-template-columns: 290px 1fr 340px; min-height: 0; }
+aside, section { min-height: 0; overflow: auto; }
+aside.left { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+aside.right { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; }
+.tabs { display: flex; gap: 2px; padding: 8px 8px 0; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 6px 10px 8px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+.tabs button.on { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); }
+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 1px 8px 1px 6px; cursor: pointer; font-size: 12px; display: inline-flex; align-items: center; gap: 5px; }
+.chip.off { opacity: .4; }
+.chip .n { color: var(--muted); }
+.list { overflow: auto; flex: 1; padding: 4px 0 16px; }
+.group > summary { list-style: none; cursor: pointer; padding: 8px 12px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: flex; gap: 6px; }
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::before { content: '▸'; transition: transform .15s; }
+.group[open] > summary::before { transform: rotate(90deg); }
+.row { display: flex; align-items: center; gap: 8px; padding: 4px 12px; cursor: pointer; border-radius: 6px; margin: 0 4px; }
+.row:hover, .row.hi { background: var(--soft); }
+.row.sel { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.row .lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .sub { color: var(--muted); font-size: 11px; }
+.dot { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+.badge { font-size: 11px; border-radius: 999px; padding: 0 6px; font-weight: 600; flex: none; }
+.badge.error { background: color-mix(in srgb, var(--error) 15%, transparent); color: var(--error); }
+.badge.warn { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+.empty { color: var(--muted); padding: 16px 12px; }
+section.centre { position: relative; }
+.stage { position: relative; min-height: 100%; padding: 28px 24px 40px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(130px, 1fr); gap: 34px; min-width: max-content; align-items: center; }
+.stage svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.col { display: flex; flex-direction: column; gap: 14px; justify-content: center; z-index: 1; }
+.col h4 { margin: 0 0 -6px; font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.bucket { display: flex; flex-direction: column; gap: 6px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; padding: 6px 10px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.05); position: relative; }
+.card:hover { border-color: var(--c); }
+.card .t { font-size: 10px; color: var(--c); text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.card .l { font-weight: 500; max-width: 230px; }
+.card .badge { position: absolute; top: -7px; right: -7px; }
+.card.focus { border-width: 2px; border-left-width: 6px; padding: 12px 14px; box-shadow: 0 6px 20px rgba(0,0,0,.10); cursor: default; }
+.card.focus .l { font-size: 15px; font-weight: 600; }
+.more { border: 1px dashed var(--line); background: none; border-radius: 8px; padding: 4px 8px; color: var(--muted); cursor: pointer; text-align: left; }
+.edge { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.edge.hot { stroke: var(--accent); stroke-width: 2; }
+.controls { position: sticky; top: 0; display: flex; gap: 6px; padding: 10px 16px; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(6px); z-index: 2; border-bottom: 1px solid var(--line); align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 3px 10px; cursor: pointer; }
+.seg button.on { background: var(--accent); color: #fff; }
+.controls .hint { margin-left: auto; color: var(--muted); font-size: 12px; }
+.overview { padding: 28px; max-width: 900px; }
+.overview h2 { margin: 0 0 4px; font-size: 20px; }
+.overview p { color: var(--muted); margin: 0 0 20px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 26px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; border-top: 3px solid var(--c); }
+.tile b { display: block; font-size: 22px; }
+.tile span { color: var(--muted); }
+.starts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; border-radius: 4px; padding: 1px 6px; }
+aside.right h2 { margin: 8px 0 2px; font-size: 18px; }
+.qid { font: 12px ui-monospace, monospace; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.copy { border: 1px solid var(--line); background: var(--panel); border-radius: 5px; font-size: 11px; padding: 0 6px; cursor: pointer; }
+aside.right h3, .overview h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 20px 0 6px; }
+.finding { border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; background: var(--soft); border-left: 3px solid var(--warn); }
+.finding.error { border-left-color: var(--error); }
+.finding .rule { font: 11px ui-monospace, monospace; color: var(--muted); }
+.finding .hint { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; word-break: break-word; }
+.src { font: 12px ui-monospace, monospace; word-break: break-all; padding: 2px 0; }
+.links a { display: flex; gap: 6px; align-items: center; padding: 2px 0; color: var(--text); text-decoration: none; cursor: pointer; }
+.links a:hover .lbl { text-decoration: underline; }
+.links .et { color: var(--muted); font-size: 11px; min-width: 86px; }
+.cmd { font: 12px ui-monospace, monospace; background: var(--soft); border-radius: 6px; padding: 6px 8px; display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="name">__NAME__<small id="stats"></small></div>
+  <div class="search">
+    <input id="q" placeholder="Search nodes and ids…" autocomplete="off" spellcheck="false">
+    <kbd>/</kbd>
+    <div class="results" id="results" hidden></div>
+  </div>
+  <nav class="trail" id="trail"></nav>
+</header>
+<main>
+  <aside class="left">
+    <div class="tabs"><button data-tab="nodes" class="on">Nodes</button><button data-tab="findings">Findings</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="list" id="list"></div>
+  </aside>
+  <section class="centre" id="centre"></section>
+  <aside class="right" id="detail"></aside>
+</main>
+<script>
+const DATA = __DATA__;
+const TYPE_ORDER = ['actor','screen','read-model','command','event','policy','aggregate','invariant','service','decision','question'];
+const TYPE_LABEL = { actor:'Actors', screen:'Surfaces', 'read-model':'Read models', command:'Commands', event:'Events', policy:'Policies', aggregate:'Aggregates', invariant:'Invariants', service:'Services', decision:'Decisions', question:'Questions' };
+const byId = new Map(DATA.nodes.map(n => [n.id, n]));
+const out = new Map(), inc = new Map();
+for (const e of DATA.edges) {
+  if (!out.has(e.from)) out.set(e.from, []); out.get(e.from).push(e);
+  if (!inc.has(e.to)) inc.set(e.to, []); inc.get(e.to).push(e);
+}
+const findingsOf = new Map();
+for (const f of DATA.findings) { if (!findingsOf.has(f.node)) findingsOf.set(f.node, []); findingsOf.get(f.node).push(f); }
+const color = t => 'var(--' + (TYPE_LABEL[t] ? t : 'service') + ')';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const kindOf = n => n.type === 'screen' ? (n.data.kind || 'screen') : n.type;
+
+const state = { tab: 'nodes', types: new Set(TYPE_ORDER), selected: null, depth: 1, expanded: new Set(), trail: [] };
+
+function badge(id) {
+  const fs = findingsOf.get(id); if (!fs) return '';
+  const err = fs.some(f => f.severity === 'error');
+  return `<span class="badge ${err ? 'error' : 'warn'}" title="${fs.length} finding(s)">${fs.length}</span>`;
+}
+
+function renderChips() {
+  const counts = {};
+  for (const n of DATA.nodes) counts[n.type] = (counts[n.type] || 0) + 1;
+  document.getElementById('chips').innerHTML = TYPE_ORDER.filter(t => counts[t]).map(t =>
+    `<button class="chip ${state.types.has(t) ? '' : 'off'}" data-type="${t}" title="Click to toggle, double-click for only this type"><span class="dot" style="background:${color(t)}"></span>${TYPE_LABEL[t]}<span class="n">${counts[t]}</span></button>`).join('');
+}
+function renderList() {
+  const el = document.getElementById('list');
+  if (state.tab === 'findings') return renderFindings(el);
+  const groups = TYPE_ORDER.filter(t => state.types.has(t)).map(t => [t, DATA.nodes.filter(n => n.type === t).sort((a, b) => a.label.localeCompare(b.label))]).filter(([, ns]) => ns.length);
+  el.innerHTML = groups.map(([t, ns]) => `<details class="group" ${ns.length <= 40 || groups.length === 1 ? 'open' : ''}><summary>${TYPE_LABEL[t]} <span>${ns.length}</span></summary>${ns.map(rowHtml).join('')}</details>`).join('') || '<div class="empty">No type selected.</div>';
+}
+function rowHtml(n) {
+  return `<div class="row ${state.selected === n.id ? 'sel' : ''}" data-id="${esc(n.id)}"><span class="dot" style="background:${color(n.type)}"></span><span class="lbl" title="${esc(n.id)}">${esc(n.label)}</span>${n.type === 'screen' && n.data.kind ? `<span class="sub">${esc(n.data.kind)}</span>` : ''}${badge(n.id)}</div>`;
+}
+function renderFindings(el) {
+  if (!DATA.findings.length) { el.innerHTML = '<div class="empty">✓ check reports no findings.</div>'; return; }
+  const byRule = new Map();
+  for (const f of DATA.findings) { if (!byRule.has(f.rule)) byRule.set(f.rule, []); byRule.get(f.rule).push(f); }
+  const rules = [...byRule].sort((a, b) => (a[1][0].severity === 'error' ? 0 : 1) - (b[1][0].severity === 'error' ? 0 : 1) || b[1].length - a[1].length);
+  el.innerHTML = rules.map(([rule, fs]) => `<details class="group" ${rules.length < 6 ? 'open' : ''}><summary>${fs[0].severity === 'error' ? '✗' : '!'} ${esc(rule)} <span>${fs.length}</span></summary>${fs.map(f => { const n = byId.get(f.node); return `<div class="row" data-id="${esc(f.node)}" title="${esc(f.message)}"><span class="dot" style="background:${color(n ? n.type : '')}"></span><span class="lbl">${esc(n ? n.label : f.node)}</span></div>`; }).join('')}</details>`).join('');
+}
+
+const q = document.getElementById('q'), results = document.getElementById('results');
+let hits = [], hi = 0;
+function search(term) {
+  term = term.trim().toLowerCase();
+  if (!term) return [];
+  const scored = [];
+  for (const n of DATA.nodes) {
+    const l = n.label.toLowerCase(), b = n.bare.toLowerCase();
+    let s = l === term || b === term ? 0 : l.startsWith(term) || b.startsWith(term) ? 1 : l.includes(term) || b.includes(term) ? 2 : n.type.includes(term) || kindOf(n).includes(term) ? 4 : -1;
+    if (s < 0 && term.split(/\s+/).every(w => l.includes(w) || b.includes(w))) s = 3;
+    if (s >= 0) scored.push([s, n]);
+  }
+  return scored.sort((a, b) => a[0] - b[0] || a[1].label.localeCompare(b[1].label)).slice(0, 30).map(x => x[1]);
+}
+function renderResults() {
+  if (!hits.length) { results.innerHTML = q.value.trim() ? '<div class="empty">Nothing matches.</div>' : ''; results.hidden = !q.value.trim(); return; }
+  results.hidden = false;
+  results.innerHTML = hits.map((n, i) => `<div class="row ${i === hi ? 'hi' : ''}" data-id="${esc(n.id)}"><span class="dot" style="background:${color(n.type)}"></span><span class="lbl">${esc(n.label)}</span><span class="sub">${esc(kindOf(n))} · ${esc(n.context)}</span>${badge(n.id)}</div>`).join('');
+}
+q.addEventListener('input', () => { hits = search(q.value); hi = 0; renderResults(); });
+q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { hi = Math.min(hi + 1, hits.length - 1); renderResults(); e.preventDefault(); }
+  else if (e.key === 'ArrowUp') { hi = Math.max(hi - 1, 0); renderResults(); e.preventDefault(); }
+  else if (e.key === 'Enter' && hits[hi]) { go(hits[hi].id); closeSearch(); }
+  else if (e.key === 'Escape') closeSearch();
+});
+function closeSearch() { q.value = ''; hits = []; results.hidden = true; q.blur(); }
+document.addEventListener('keydown', e => {
+  if (document.activeElement === q) return;
+  if (e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) { q.focus(); e.preventDefault(); }
+  else if (e.key === 'Escape' && state.selected) go(null);
+  else if (e.key === 'Backspace' || e.key === '[') history.back();
+  else if (e.key === '1' || e.key === '2') { state.depth = Number(e.key); renderCentre(); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) results.hidden = true; });
+
+function go(id) { location.hash = id ? 'n=' + encodeURIComponent(id) : ''; }
+function fromHash() {
+  const m = /n=([^&]+)/.exec(location.hash);
+  const id = m ? decodeURIComponent(m[1]) : null;
+  state.selected = id && byId.has(id) ? id : null;
+  state.expanded.clear();
+  if (state.selected) { state.trail = state.trail.filter(x => x !== state.selected); state.trail.push(state.selected); state.trail = state.trail.slice(-6); }
+  render();
+}
+window.addEventListener('hashchange', fromHash);
+
+function renderTrail() {
+  document.getElementById('trail').innerHTML = state.trail.map((id, i) => (i ? '<span class="sep">›</span>' : '') + `<button data-id="${esc(id)}" title="${esc(id)}">${esc(byId.get(id).label)}</button>`).join('');
+}
+
+function renderCentre() {
+  const el = document.getElementById('centre');
+  if (!state.selected) return renderOverview(el);
+  const id = state.selected, n = byId.get(id);
+  const ring = (ids, dir) => {
+    const buckets = new Map();
+    for (const from of ids) for (const e of (dir === 'in' ? inc.get(from) : out.get(from)) || []) {
+      const other = dir === 'in' ? e.from : e.to;
+      if (other === id || !state.types.has(byId.get(other)?.type)) continue;
+      if (!buckets.has(e.type)) buckets.set(e.type, new Map());
+      buckets.get(e.type).set(other, { from: e.from, to: e.to });
+    }
+    return buckets;
+  };
+  const in1 = ring([id], 'in'), out1 = ring([id], 'out');
+  const flat = b => [...b.values()].flatMap(m => [...m.keys()]);
+  const cols = [];
+  if (state.depth === 2) cols.push({ buckets: ring(flat(in1), 'in'), title: '2 hops before' });
+  cols.push({ buckets: in1, title: 'Leads here' });
+  cols.push({ centre: true });
+  cols.push({ buckets: out1, title: 'Leads on' });
+  if (state.depth === 2) cols.push({ buckets: ring(flat(out1), 'out'), title: '2 hops after' });
+
+  const LIMIT = 6, edges = [];
+  const colHtml = (c, ci) => {
+    if (c.centre) return `<div class="col"><div class="card focus" data-node="${esc(id)}" style="--c:${color(n.type)}"><div class="t">${esc(kindOf(n))} · ${esc(n.context)}</div><div class="l">${esc(n.label)}</div>${badge(id)}</div></div>`;
+    if (!c.buckets.size) return `<div class="col"><h4>${c.title}</h4><div class="empty">nothing</div></div>`;
+    return `<div class="col"><h4>${c.title}</h4>${[...c.buckets].map(([type, m]) => {
+      const key = ci + type, all = [...m], shown = state.expanded.has(key) ? all : all.slice(0, LIMIT);
+      for (const [, e] of shown) edges.push(e);
+      return `<div class="bucket"><h4>${esc(type)}</h4>${shown.map(([other]) => { const o = byId.get(other); return `<div class="card" data-id="${esc(other)}" data-node="${esc(other)}" style="--c:${color(o.type)}"><div class="t">${esc(kindOf(o))}</div><div class="l">${esc(o.label)}</div>${badge(other)}</div>`; }).join('')}${all.length > shown.length ? `<button class="more" data-expand="${esc(key)}">+ ${all.length - shown.length} more</button>` : ''}</div>`;
+    }).join('')}</div>`;
+  };
+  el.innerHTML = `<div class="controls"><span class="seg"><button data-depth="1" class="${state.depth === 1 ? 'on' : ''}">1 hop</button><button data-depth="2" class="${state.depth === 2 ? 'on' : ''}">2 hops</button></span><span class="hint">click a card to walk · <kbd>/</kbd> search · <kbd>⌫</kbd> back · <kbd>esc</kbd> overview</span></div><div class="stage" id="stage"><svg id="wires"></svg>${cols.map(colHtml).join('')}</div>`;
+  requestAnimationFrame(() => drawWires(edges));
+}
+function drawWires(edges) {
+  const stage = document.getElementById('stage'), svg = document.getElementById('wires');
+  if (!stage) return;
+  const box = stage.getBoundingClientRect();
+  const pos = id => { const c = stage.querySelector('[data-node="' + CSS.escape(id) + '"]'); if (!c) return null; const r = c.getBoundingClientRect(); return { l: r.left - box.left, r: r.right - box.left, y: r.top - box.top + r.height / 2 }; };
+  svg.innerHTML = '<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#999"/></marker></defs>' + edges.map(e => {
+    const a = pos(e.from), b = pos(e.to); if (!a || !b) return '';
+    const fwd = a.l < b.l, x1 = fwd ? a.r : a.l, x2 = fwd ? b.l : b.r, dx = Math.abs(x2 - x1) / 2;
+    const hot = e.from === state.selected || e.to === state.selected;
+    return `<path class="edge ${hot ? 'hot' : ''}" d="M${x1},${a.y} C${x1 + (fwd ? dx : -dx)},${a.y} ${x2 - (fwd ? dx : -dx)},${b.y} ${x2},${b.y}" marker-end="url(#arrow)"/>`;
+  }).join('');
+}
+window.addEventListener('resize', () => state.selected && renderCentre());
+
+function renderOverview(el) {
+  const counts = {};
+  for (const n of DATA.nodes) counts[n.type] = (counts[n.type] || 0) + 1;
+  const errors = DATA.findings.filter(f => f.severity === 'error').length;
+  const starts = DATA.nodes.filter(n => n.type === 'actor' || n.data.entry);
+  const worst = [...findingsOf].sort((a, b) => b[1].length - a[1].length).slice(0, 8);
+  el.innerHTML = `<div class="overview"><h2>${esc(DATA.name)}</h2><p>${DATA.nodes.length} nodes, ${DATA.edges.length} edges, ${DATA.findings.length ? `${DATA.findings.length} findings (${errors} errors)` : 'no findings'}. Search with <kbd>/</kbd> or start from one of these.</p>
+  <div class="tiles">${TYPE_ORDER.filter(t => counts[t]).map(t => `<div class="tile" data-only="${t}" style="--c:${color(t)}"><b>${counts[t]}</b><span>${TYPE_LABEL[t]}</span></div>`).join('')}</div>
+  <h3>Where it starts</h3><div class="starts">${starts.map(n => `<div class="card" data-id="${esc(n.id)}" style="--c:${color(n.type)}"><div class="t">${esc(kindOf(n))}</div><div class="l">${esc(n.label)}</div></div>`).join('')}</div>
+  ${worst.length ? `<h3>Most findings</h3><div class="starts">${worst.map(([id]) => { const n = byId.get(id); return n ? `<div class="card" data-id="${esc(id)}" style="--c:${color(n.type)}"><div class="t">${esc(kindOf(n))}</div><div class="l">${esc(n.label)}</div>${badge(id)}</div>` : ''; }).join('')}</div>` : ''}</div>`;
+}
+
+function renderDetail() {
+  const el = document.getElementById('detail');
+  if (!state.selected) { el.innerHTML = '<div class="empty">Select a node to see its flags, source, findings and every edge.</div>'; return; }
+  const id = state.selected, n = byId.get(id), d = n.data || {};
+  const fs = findingsOf.get(id) || [];
+  const src = d.implemented_by ? (Array.isArray(d.implemented_by) ? d.implemented_by : Object.entries(d.implemented_by).map(([p, v]) => p + ': ' + [].concat(v).join(', '))) : [];
+  const flags = Object.entries(d).filter(([k]) => !['implemented_by', 'status'].includes(k));
+  const links = (list, dir) => list.map(e => { const o = byId.get(dir === 'out' ? e.to : e.from); return o ? `<a data-id="${esc(o.id)}"><span class="et">${dir === 'out' ? esc(e.type) + ' →' : '← ' + esc(e.type)}</span><span class="dot" style="background:${color(o.type)}"></span><span class="lbl">${esc(o.label)}</span></a>` : ''; }).join('');
+  el.innerHTML = `<span class="pill" style="background:${color(n.type)}">${esc(kindOf(n))}</span>
+    <h2>${esc(n.label)}</h2><div class="qid">${esc(id)} <button class="copy" data-copy="${esc(id)}">copy</button></div>
+    ${fs.length ? `<h3>Findings</h3>${fs.map(f => `<div class="finding ${f.severity}"><div>${esc(f.message)}</div><div class="rule">${esc(f.rule)} · ${esc(f.lane)}</div><div class="hint">→ ${esc(f.hint)}</div></div>`).join('')}` : ''}
+    ${flags.length ? `<h3>Flags</h3><dl class="kv">${flags.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : v)}</dd>`).join('')}</dl>` : ''}
+    <h3>Source</h3>${src.length ? src.map(s => `<div class="src">${esc(s)}</div>`).join('') : '<div class="empty" style="padding:0">no src yet</div>'}
+    <h3>Edges</h3><div class="links">${links(inc.get(id) || [], 'in')}${links(out.get(id) || [], 'out')}</div>
+    <h3>CLI</h3><div class="cmd">eventgraph impact ${esc(n.bare)}<button class="copy" data-copy="eventgraph impact ${esc(id)}">copy</button></div>${n.type === 'event' ? `<div class="cmd">eventgraph slice ${esc(n.bare)}<button class="copy" data-copy="eventgraph slice ${esc(id)}">copy</button></div>` : ''}`;
+}
+
+function render() {
+  document.getElementById('stats').textContent = `${DATA.nodes.length} nodes · ${DATA.findings.length} findings`;
+  renderChips(); renderList(); renderTrail(); renderCentre(); renderDetail();
+  const sel = document.querySelector('.list .row.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+document.body.addEventListener('click', e => {
+  const t = e.target.closest('[data-id],[data-type],[data-tab],[data-depth],[data-expand],[data-copy],[data-only]');
+  if (!t) return;
+  if (t.dataset.copy) { navigator.clipboard?.writeText(t.dataset.copy); t.textContent = 'copied'; setTimeout(() => t.textContent = 'copy', 900); return; }
+  if (t.dataset.tab) { state.tab = t.dataset.tab; document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b === t)); renderList(); return; }
+  if (t.dataset.type) { state.types.has(t.dataset.type) ? state.types.delete(t.dataset.type) : state.types.add(t.dataset.type); render(); return; }
+  if (t.dataset.only) { state.types = new Set([t.dataset.only]); state.tab = 'nodes'; render(); return; }
+  if (t.dataset.depth) { state.depth = Number(t.dataset.depth); renderCentre(); return; }
+  if (t.dataset.expand) { state.expanded.add(t.dataset.expand); renderCentre(); return; }
+  if (t.dataset.id) { go(t.dataset.id); results.hidden = true; }
+});
+document.getElementById('chips').addEventListener('dblclick', e => { const t = e.target.closest('[data-type]'); if (t) { state.types = new Set([t.dataset.type]); render(); } });
+fromHash();
+</script>
+</body>
+</html>
