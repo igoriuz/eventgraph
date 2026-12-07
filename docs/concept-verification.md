@@ -85,7 +85,9 @@ spike confirms B's tooling before we promise it.
 
 Each stands alone.
 
-1. **R1 Contract generation** (TypeScript first, then Swift, Dart). Value without
+1. **R1 Contract generation** (TypeScript first, then Swift, Dart). *Built
+   2026-12-07: `eventgraph contract`, all three languages, compile checks in the
+   tests; Formox uses the Swift one ([contract.md](contract.md)).* Value without
    R2: model/code drift becomes a compile error. Test on one trial project.
 2. **R2 Semantics + bounded checker** on one aggregate first (Formox workout
    session), then the expression language for everyone. Counterexamples in

@@ -36,8 +36,14 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     ignores the same span issued directly by a scheduler; `apply` validates per
     file (fragments across contexts need one multi-doc file) and writes new
     nodes in block style.
-  - **Released in 0.6.0 (2026-12-07).** Next: R1 contract generation (TS →
-    Swift → Dart), then R3 Quint export, policies across aggregates.
+  - **Released in 0.6.0 (2026-12-07).**
+  - **R1 built (2026-12-07, unreleased):** `eventgraph contract --lang
+    ts|swift|dart [-o file] [--check]` (`packages/core/src/codegen/`). Tests
+    compile the output with tsc, swiftc and `dart analyze` (the latter two skip
+    where the tool is missing, e.g. CI). Formox: `ModelContract.generated.swift`
+    + `ModelContractTests` (Rejection equals the model's codes). Docs:
+    `docs/contract.md`. Next: R3 Quint export, policies across aggregates,
+    release 0.7.0.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines

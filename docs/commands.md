@@ -11,6 +11,7 @@ eventgraph validate                 shape: are types and edges legal?
 eventgraph check                    completeness: what is missing?
 eventgraph check --next 3           the most pressing gaps, in priority order
 eventgraph traces <aggregate>       its checked transitions as a replay table for tests (behaviour)
+eventgraph contract --lang ts       command, event and refusal ids as types (ts, swift, dart); --check in CI
 eventgraph verify                   pointers resolve, screens know the rejections, CLI names exist, core read-models are read
 eventgraph slice <event>            the swimlane around one event
 eventgraph lifecycle <aggregate>    its events, the closing one last
