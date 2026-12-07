@@ -116,7 +116,7 @@ file; the screen at its SwiftUI file; the `cli` surface at the CLI file. Run
 
 ```sh
 swift build && swift test && ./scripts/cli-test.sh \
-  && npx -y eventgraph-cli@0.6 check && npx -y eventgraph-cli@0.6 verify
+  && npx -y eventgraph-cli@0.7 check && npx -y eventgraph-cli@0.7 verify
 ```
 
 Use the eventgraph version that has `service`, surface callers and CLI name
