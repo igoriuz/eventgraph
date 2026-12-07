@@ -16,5 +16,5 @@ Run one on a copy, so the fix does not land in the repo:
 cp -R examples/shop /tmp/shop && cd /tmp/shop
 npx eventgraph-cli check
 npx eventgraph-cli apply fix.yaml && npx eventgraph-cli check
-npx eventgraph-cli view            # the graph in the browser
+npx eventgraph-cli view            # browse the model as pages
 ```

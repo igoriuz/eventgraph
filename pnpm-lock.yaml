@@ -23,15 +23,15 @@ importers:
 
   packages/cli:
     dependencies:
-      'eventgraph-core':
-        specifier: workspace:*
-        version: link:../core
-      'eventgraph-viewer':
-        specifier: workspace:*
-        version: link:../viewer
       commander:
         specifier: ^15.0.0
         version: 15.0.0
+      eventgraph-core:
+        specifier: workspace:*
+        version: link:../core
+      eventgraph-viewer:
+        specifier: workspace:*
+        version: link:../viewer
       inquirer:
         specifier: ^14.0.2
         version: 14.0.2(@types/node@26.1.1)
@@ -58,15 +58,15 @@ importers:
 
   packages/mcp:
     dependencies:
-      'eventgraph-core':
-        specifier: workspace:*
-        version: link:../core
-      'eventgraph-viewer':
-        specifier: workspace:*
-        version: link:../viewer
       '@modelcontextprotocol/sdk':
         specifier: ^1.12.0
         version: 1.29.0(zod@4.4.3)
+      eventgraph-core:
+        specifier: workspace:*
+        version: link:../core
+      eventgraph-viewer:
+        specifier: workspace:*
+        version: link:../viewer
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
@@ -80,12 +80,9 @@ importers:
 
   packages/viewer:
     dependencies:
-      'eventgraph-core':
+      eventgraph-core:
         specifier: workspace:*
         version: link:../core
-      elkjs:
-        specifier: ^0.12.0
-        version: 0.12.0
     devDependencies:
       '@types/node':
         specifier: ^26.1.1
@@ -93,12 +90,12 @@ importers:
 
   site:
     dependencies:
-      'eventgraph-cli':
-        specifier: workspace:*
-        version: link:../packages/cli
       astro:
         specifier: ^7.2.0
         version: 7.2.0(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)(@types/node@26.1.1)(tsx@4.23.11)(yaml@2.9.0)
+      eventgraph-cli:
+        specifier: workspace:*
+        version: link:../packages/cli
 
 packages:
 
@@ -1267,9 +1264,6 @@ packages:
 
   ee-first@1.1.1:
     resolution: {integrity: sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow==}
-
-  elkjs@0.12.0:
-    resolution: {integrity: sha512-YZcKynxVxYoKIOEpywEPwCFdg+BTbxQRNf3pbwdDCvc8O3kQD8bmIwSxKU1eOTVc4Xo+VG9Te+575mlfvOrhEQ==}
 
   encodeurl@2.0.0:
     resolution: {integrity: sha512-Q0n9HRi4m6JuGIV1eFlmvJB7ZEVxu93IrMyiMsGC0lrMJMWzRgx6WGquyfQgZVb31vhGgXnfmPNNXmxnOkRBrg==}
@@ -3261,8 +3255,6 @@ snapshots:
       gopd: 1.2.0
 
   ee-first@1.1.1: {}
-
-  elkjs@0.12.0: {}
 
   encodeurl@2.0.0: {}
 

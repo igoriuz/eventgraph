@@ -199,13 +199,14 @@ anything but a positive whole number; `check`, `verify`, `validate` and
 
 ### Igor decides
 
-- **Viewer redesign (2026-12-07): direction picked, build next.** The old viewer
-  draws the whole graph as one canvas (formox 11,500 px wide, teeveebuddy 99,000 px).
-  Two prototypes in `docs/viewer-prototype/`; Igor liked **B** ("ziemlich nice"):
-  a page per node in plain language plus an app map of the screens on the home
-  page. Prototype A (neighbourhood graph with edge types) was "noch nicht ganz
-  intuitiv". Next: build B as the new `eventgraph view`, replacing the old
-  layout in packages/viewer; the data it needs is nodes, edges and `check` findings.
+- **Viewer redesign (2026-12-07): built.** `eventgraph view` (and the MCP
+  `eventgraph_view` tool) now writes prototype B from `docs/viewer-prototype/`:
+  a page per node in plain language, an app map of the plain screens on the home
+  page, `check` findings on each node's page, search on `/`, the node in the URL
+  hash. The swimlane layout (layout.ts, elkjs) is gone, and with it `view --slice`,
+  `--type` and `--depth`; `--focus` now opens a node's page. Not released yet.
+  Ideas not built: a flow view per event, edge-type filter, open `src` in the
+  editor, `view --watch`.
 - **Release 3 scope, after both trials.** Recommendation: generate the
   contract only — command and event types with their ids, rejection enums and
   the CLI subcommand names — from the model (Formox: 8 touch points per

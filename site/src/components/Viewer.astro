@@ -4,14 +4,15 @@ const demo = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/demo.html`;
 
 <section class="band">
   <div class="band-inner">
-    <p class="rail"><b>eventgraph view</b>the graph itself</p>
+    <p class="rail"><b>eventgraph view</b>the model as pages</p>
     <div>
       <h2>One file, no server.</h2>
 
       <p class="lede">
         The frame below is the unmodified output of <code>eventgraph view</code> for
-        the same model the finding above came from. Click a node to dim
-        everything outside its neighbourhood; press Escape to clear it.
+        the same model the finding above came from. Every screen and every action
+        gets a page in plain words, the home page maps the screens, and each gap
+        <code>check</code> found sits on the page it is about.
       </p>
 
       <div class="frame">
@@ -23,16 +24,14 @@ const demo = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/demo.html`;
         HTML file, which is what makes it reviewable in a pull request.
       </p>
 
-      <h3 class="head">Don't render everything</h3>
+      <h3 class="head">No picture of everything</h3>
       <p>
         A whole-graph picture stops being readable within a few dozen nodes —
-        the same failure that kills a growing swimlane board. So ask for a part,
-        and every view prints how much of the graph it is showing, so a narrowed
-        picture is never mistaken for the whole one.
+        the same failure that kills a growing swimlane board. So the viewer never
+        draws one: you read a page, follow a link, search with <kbd>/</kbd>.
       </p>
-      <pre>{`eventgraph view --slice order-placed     the flow around one event
-eventgraph view --focus place-order -d 2  two hops around a node
-eventgraph view --type command,event      one lane at a time`}</pre>
+      <pre>{`eventgraph view                        browse the model
+eventgraph view --focus place-order    open on the page of one node`}</pre>
     </div>
   </div>
 </section>
@@ -42,8 +41,6 @@ eventgraph view --type command,event      one lane at a time`}</pre>
     margin-block: 2rem 0.9rem;
     border: 1px solid var(--rule-strong);
     border-radius: 3px;
-    /* The viewer paints its own dark canvas; match it so there is no flash. */
-    background: #0f0f1a;
     overflow: hidden;
     box-shadow: 0 1px 0 rgba(20, 22, 29, 0.04);
   }

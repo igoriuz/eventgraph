@@ -34,8 +34,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "eventgraph-core": "workspace:*",
-    "elkjs": "^0.12.0"
+    "eventgraph-core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.1.1"
