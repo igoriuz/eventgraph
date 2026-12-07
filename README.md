@@ -127,6 +127,7 @@ Swift and Dart. Symlink or copy the folder into `~/.claude/skills/`.
 | [Rules](docs/rules.md) | every rule and why it exists (generated) |
 | [Surfaces](docs/surfaces.md) | backends, CLIs and agent tools, the parity lane |
 | [Behaviour](docs/behaviour.md) | state, refusal conditions and effects on an aggregate, checked over every reachable state |
+| [Contract](docs/contract.md) | the model as TypeScript, Swift or Dart types, so the compiler holds the code to it |
 | [Verify](docs/verify.md) | drift between model and code, contracts across codebases |
 | [Scaffold](docs/scaffold.md) | drafting a model from existing code |
 | [MCP](docs/mcp.md) | the server, client setup, its tools |
