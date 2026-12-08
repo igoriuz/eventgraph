@@ -31,7 +31,7 @@ export function registerSliceCommand(program: Command): void {
               actors: ids(s.actors),
               screens: ids(s.screens),
               causedBy: ids(s.causedBy),
-              aggregate: s.aggregate ? `${s.aggregate.context}.${s.aggregate.id}` : null,
+              aggregates: ids(s.aggregates),
               readModels: ids(s.readModels),
               policies: ids(s.policies),
               shownOn: ids(s.shownOn),
@@ -48,7 +48,7 @@ export function registerSliceCommand(program: Command): void {
       lane('screen', s.screens);
       lane('command', s.causedBy);
       lane('event', [s.event]);
-      lane('aggregate', s.aggregate ? [s.aggregate] : []);
+      lane('aggregate', s.aggregates);
       lane('read-model', s.readModels);
       lane('policy', s.policies);
       lane('shown on', s.shownOn);

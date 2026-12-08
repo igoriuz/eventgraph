@@ -71,7 +71,7 @@ describe('slice', () => {
     expect(ids(s.readModels)).toEqual(['list']);
     expect(ids(s.policies)).toEqual(['notify']);
     expect(ids(s.shownOn)).toEqual(['orders']);
-    expect(s.aggregate?.id).toBe('order');
+    expect(ids(s.aggregates)).toEqual(['order']);
   });
 
   it('refuses a node that is not an event', () => {

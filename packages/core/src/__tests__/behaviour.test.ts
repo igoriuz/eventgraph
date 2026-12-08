@@ -68,6 +68,17 @@ describe('behaviour across aggregates linked by policies', () => {
     expect(refused?.trace?.[0]).toBe('place-order → order-placed, payment-requested');
   });
 
+  it('lets time end an aggregate through a derived event', () => {
+    const raw = shop();
+    raw.nodes['order-cancelled']!.ends_lifecycle = false;
+    raw.nodes['order-shipped']!.ends_lifecycle = false;
+    raw.nodes['order-archived'] = { type: 'event', derived: 'now > placed_at + 90 days', ends_lifecycle: true, effect: { status: 'cancelled' } };
+    (raw.edges as Record<string, Record<string, string[]>>)['belongs-to']!['order-archived'] = ['order'];
+    const found = hits(raw);
+    expect(found).not.toContain('event-never-happens shop.order-archived');
+    expect(found.filter(h => h.startsWith('lifecycle-trap'))).toEqual([]);
+  });
+
   it('reports a policy declared idempotent whose repeat changes the state', () => {
     const raw = shop();
     raw.nodes['payment']!.state = { pstatus: ['none', 'pending', 'captured', 'failed'], attempts: '0..3' };

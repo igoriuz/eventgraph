@@ -102,7 +102,7 @@ export function createReadTools(projectDir: string) {
           actors: ids(s.actors),
           screens: ids(s.screens),
           causedBy: ids(s.causedBy),
-          aggregate: s.aggregate ? `${s.aggregate.context}.${s.aggregate.id}` : null,
+          aggregates: ids(s.aggregates),
           readModels: ids(s.readModels),
           policies: ids(s.policies),
           shownOn: ids(s.shownOn),

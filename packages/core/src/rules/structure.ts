@@ -1,4 +1,4 @@
-import { defineRule, finding, flag, hasFlag, sources, targets, GRAPH } from './kit.js';
+import { defineRule, finding, flag, hasFlag, idOf, sources, targets, GRAPH } from './kit.js';
 
 /**
  * Bootstrap and structural completeness rules.
@@ -87,14 +87,43 @@ defineRule(
     id: 'event-uncaused',
     severity: 'error',
     lane: 'structure',
-    about: 'Facts do not appear on their own — some command must produce them.',
+    about:
+      'Facts do not appear on their own — some command must produce them. The exception is a moment that time decides (capture closed, offer expired): it is computed on read, and data.derived says how.',
   },
   (g, self) =>
     g
       .getNodesByType('event')
-      .filter(e => sources(g, e, 'produces', 'command').length === 0)
+      .filter(e => !hasFlag(e, 'derived') && sources(g, e, 'produces', 'command').length === 0)
       .map(e =>
-        finding(self, e, 'no command produces this event', 'Add a produces edge from the command that causes it.')
+        finding(
+          self,
+          e,
+          'no command produces this event',
+          'Add a produces edge from the command that causes it, or set data.derived to how it is computed (e.g. "now > closes_at") if time decides it.'
+        )
+      )
+);
+
+defineRule(
+  {
+    id: 'derived-event-triggers-policy',
+    severity: 'error',
+    lane: 'structure',
+    about:
+      'A derived event is computed when someone reads, so nothing ever emits it: no message carries it, and a policy hanging on it never runs. Something has to notice the moment — a job that runs then and issues a command, whose event the policy reacts to.',
+  },
+  (g, self) =>
+    g
+      .getNodesByType('event')
+      .filter(e => hasFlag(e, 'derived'))
+      .flatMap(e => targets(g, e, 'triggers').map(policy => ({ e, policy })))
+      .map(({ e, policy }) =>
+        finding(
+          self,
+          policy,
+          'reacts to ' + idOf(e) + ', which time decides and nothing emits, so it never runs',
+          'Let a job issue a command at that moment and trigger the policy from that command\'s event.'
+        )
       )
 );
 

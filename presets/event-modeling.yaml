@@ -69,6 +69,7 @@ rules:
   # Structure
   - event-no-consumer
   - event-uncaused
+  - derived-event-triggers-policy
   - event-orphan
   - read-model-unused
   - command-no-actor
@@ -95,6 +96,7 @@ rules:
   # Backend — silent unless the model declares a backend surface
   - endpoint-anonymous
   - policy-not-idempotent
+  - job-spans-aggregates
   - policy-spans-aggregates
   - read-model-consistency-unstated
   - command-no-rejection

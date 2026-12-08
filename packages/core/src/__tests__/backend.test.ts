@@ -244,6 +244,6 @@ describe('consumers and jobs are not feedback', () => {
 
 describe('the preset enables the lane', () => {
   it('event-modeling names every backend rule', () => {
-    expect(BACKEND_RULES.length).toBe(6);
+    expect(BACKEND_RULES.length).toBe(7);
   });
 });

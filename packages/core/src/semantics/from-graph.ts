@@ -247,6 +247,11 @@ function analyse(graph: EventGraph, aggregate: GraphNode): AggregateBehaviour {
     };
   }
 
+  // Time decides a derived event: it can happen in any state, as its own step.
+  for (const event of own.filter(e => hasFlag(e, 'derived'))) {
+    spec.commands['time: ' + name(event)] = { emits: [{ events: [name(event)] }] };
+  }
+
   for (const event of emitted) {
     const effect = flag(event, 'effect');
     if (own.includes(event) && effect === undefined) {
