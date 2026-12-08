@@ -155,7 +155,7 @@ function merge(graph: EventGraph, group: GraphNode[], parts: AggregateBehaviour[
     }
     for (const [name, effect] of Object.entries(part.spec.events)) {
       const renamed = Object.fromEntries(Object.entries(effect).map(([f, v]) => [prefix(a, f), rename(v)]));
-      // An event two aggregates know (one produces it, the other owns it) keeps both halves.
+      // An event two aggregates know (one produces it, the other owns it): only the owner gives it effects.
       spec.events[name] = { ...(spec.events[name] ?? {}), ...renamed };
     }
     const across = new Map([...anyField, ...env]);
@@ -237,7 +237,10 @@ function analyse(graph: EventGraph, aggregate: GraphNode, peers: GraphNode[] = [
   }
 
   for (const event of emitted) {
-    const effect = flag(event, 'effect');
+    // An event that belongs to another aggregate changes nothing here; checked
+    // together with its owner (policies link them), the owner's part applies it.
+    const foreign = !own.includes(event) && targets(graph, event, 'belongs-to').length > 0;
+    const effect = foreign ? {} : flag(event, 'effect');
     if (own.includes(event) && effect === undefined) {
       gap(event, 'does not say what it changes', 'Add effect: { field: new value }, or effect: {} when it changes nothing in the state.');
     }

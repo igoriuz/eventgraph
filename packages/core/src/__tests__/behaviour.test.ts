@@ -7,6 +7,7 @@ import { parseContextModel } from '../model-file.js';
 import { checkGraph } from '../rules/index.js';
 import { rejectionCodes } from '../rules/kit.js';
 import type { PresetDefinition } from '../schema.js';
+import { behaviourOf } from '../semantics/from-graph.js';
 
 const PRESET: PresetDefinition = {
   name: 'test', nodeTypes: [], edgeTypes: [], edgeRules: [],
@@ -17,13 +18,14 @@ const PRESET: PresetDefinition = {
 type Raw = { context: string; nodes: Record<string, Record<string, unknown>>; edges: Record<string, Record<string, string[]>> };
 const session = (): Raw => parse(readFileSync(join(import.meta.dirname, 'fixtures/workout-session.model.yaml'), 'utf-8'));
 
-function check(raw: Raw) {
+function build(raw: Raw) {
   const model = parseContextModel(raw);
   const graph = new EventGraph();
   for (const n of model.nodes) graph.addNode({ ...n, context: model.context });
   for (const e of model.edges) graph.addEdge({ ...e, from: model.context + '.' + e.from, to: model.context + '.' + e.to });
-  return checkGraph(graph, PRESET);
+  return graph;
 }
+const check = (raw: Raw) => checkGraph(build(raw), PRESET);
 const hits = (raw: Raw) => check(raw).map(f => f.rule + ' ' + f.node);
 
 describe('rejectionCodes', () => {
@@ -35,9 +37,9 @@ describe('rejectionCodes', () => {
   });
 });
 
-describe('behaviour across aggregates linked by policies', () => {
-  const shop = (): Raw => parse(readFileSync(join(import.meta.dirname, 'fixtures/shop-policies.model.yaml'), 'utf-8'));
+const shop = (): Raw => parse(readFileSync(join(import.meta.dirname, 'fixtures/shop-policies.model.yaml'), 'utf-8'));
 
+describe('behaviour across aggregates linked by policies', () => {
   it('finds the reaction that is refused when the customer cancels before the payment is captured', () => {
     const findings = check(shop());
     const refused = findings.find(f => f.rule === 'reaction-refused' && f.node === 'shop.mark-paid-on-capture');
@@ -87,6 +89,54 @@ describe('behaviour across aggregates linked by policies', () => {
     raw.nodes['charge']!.rejects = { ALREADY_CHARGED: 'pstatus == captured' };
     raw.nodes['payment-requested']!.effect = { pstatus: 'pending', attempts: 'if attempts == 3 then 3 else attempts + 1' };
     expect(hits(raw)).toContain('idempotency-broken shop.charge-on-order');
+  });
+});
+
+describe('events of another aggregate', () => {
+  /** A switch on the door also lights the lamp; both call a field "on". */
+  const hall = (): Raw => parse(`
+context: hall
+nodes:
+  door:
+    type: aggregate
+    state: { on: [no, yes], shut: [no, yes] }
+    initial: { on: no, shut: no }
+  lamp:
+    type: aggregate
+    state: { on: [no, yes], bright: [no, yes] }
+    initial: { on: no, bright: no }
+  door-stays-off: { type: invariant, holds: on == no }
+  shut-door: { type: command, rejects: { SHUT: shut == yes } }
+  door-shut: { type: event, ends_lifecycle: true, effect: { shut: yes } }
+  lamp-lit: { type: event, effect: { on: yes, bright: yes } }
+edges:
+  acts-on: { shut-door: [door] }
+  produces: { shut-door: [door-shut, lamp-lit] }
+  belongs-to: { door-shut: [door], lamp-lit: [lamp] }
+  guards: { door-stays-off: [door] }
+`);
+
+  it('change nothing on the aggregate whose command emits them', () => {
+    const raw = hall();
+    raw.nodes['shut-door']!.emits = [{ events: ['door-shut', 'lamp-lit'] }];
+    const found = hits(raw);
+    expect(found).not.toContain('invariant-can-break hall.door-stays-off');
+    expect(found.filter(h => h.startsWith('behaviour-incomplete'))).toEqual([]);
+    // A field both share by name is not the door's to change either.
+    raw.nodes['lamp-lit']!.effect = { on: 'yes' };
+    expect(hits(raw)).not.toContain('invariant-can-break hall.door-stays-off');
+  });
+
+  it('change only their owner when policies check both aggregates together', () => {
+    const raw = shop();
+    raw.nodes['payment-voided'] = { type: 'event', effect: { pstatus: 'failed' } };
+    raw.edges['produces']!['cancel-order'] = ['order-cancelled', 'payment-voided'];
+    raw.edges['belongs-to']!['payment-voided'] = ['payment'];
+    raw.nodes['cancel-order']!.emits = [{ events: ['order-cancelled', 'payment-voided'] }];
+    const graph = build(raw);
+    const [b] = behaviourOf(graph);
+    expect(b!.gaps.map(g => g.message)).toEqual([]);
+    expect(b!.spec!.events['payment-voided']).toEqual({ payment__pstatus: 'failed' });
   });
 });
 

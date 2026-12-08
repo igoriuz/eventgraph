@@ -66,7 +66,10 @@ What each node type carries:
 | invariant (`guards`) | `on_input: <reason>` | the rule is about a command's input (a load above zero), so it lives in that command's `rejects`, not in the state |
 
 Events a command emits that belong to another aggregate (a "next loads decided"
-in the training log) are allowed in `emits` and change nothing here. Events with
+in the training log) are allowed in `emits` and change nothing here, even where
+the two aggregates share a field name. When policies link the two aggregates
+(see [Policies and several aggregates](#policies-and-several-aggregates)), the
+event's `effect` changes its owner's fields. Events with
 `ends_lifecycle` are the ends the aggregate must always still reach, unless it
 is `immortal`.
 
