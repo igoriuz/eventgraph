@@ -140,6 +140,37 @@ edges:
   });
 });
 
+describe('refusals that depend only on the input', () => {
+  it('are not reported as never happening', () => {
+    const raw = session();
+    raw.nodes['log-set']!.rejects = { NOT_YOURS: 'input', ...(raw.nodes['log-set']!.rejects as object) };
+    expect(check(raw)).toEqual([]);
+  });
+
+  it('still report a refusal whose condition is false', () => {
+    const raw = session();
+    raw.nodes['log-set']!.rejects = { NOT_YOURS: 'false', ...(raw.nodes['log-set']!.rejects as object) };
+    expect(hits(raw)).toEqual(['refusal-never-happens training.log-set']);
+  });
+
+  it('take input only as the whole condition', () => {
+    const raw = session();
+    raw.nodes['log-set']!.rejects = { NOT_YOURS: 'input or phase == none' };
+    const [f] = check(raw);
+    expect(f).toMatchObject({ rule: 'behaviour-incomplete' });
+    expect(f!.message).toContain('"input" stands alone');
+  });
+
+  it('reserve the name for the marker', () => {
+    const raw = session();
+    raw.nodes['workout-session']!.state = { ...(raw.nodes['workout-session']!.state as object), input: ['no', 'yes'] };
+    raw.nodes['workout-session']!.initial = { ...(raw.nodes['workout-session']!.initial as object), input: 'no' };
+    const [f] = check(raw);
+    expect(f).toMatchObject({ rule: 'behaviour-incomplete' });
+    expect(f!.message).toContain('"input" is reserved');
+  });
+});
+
 describe('behaviour lane', () => {
   it('is silent for the workout session as modelled', () => {
     expect(check(session())).toEqual([]);

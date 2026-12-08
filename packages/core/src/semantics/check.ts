@@ -65,7 +65,7 @@ function outOfDomain(run: Exploration): SemanticsFinding[] {
   return findings;
 }
 
-/** Commands that never succeed or fall through every branch, refusals never given, events never emitted. */
+/** Commands that never succeed or fall through every branch, refusals never given (input-only ones aside), events never emitted. */
 function unusedPaths(run: Exploration): SemanticsFinding[] {
   const findings: SemanticsFinding[] = [];
   // Directly, inside another command's step, or delivered by a policy: all count.
@@ -76,6 +76,7 @@ function unusedPaths(run: Exploration): SemanticsFinding[] {
     if (stuck) findings.push({ kind: 'no-branch', command: command.name, trace: pathTo(run, stuck.from) });
     if (!ran.some(r => r.command === command.name && r.refused === undefined)) findings.push({ kind: 'dead-command', command: command.name });
     for (const [code] of command.rejects) {
+      if (command.inputOnly.includes(code)) continue;
       const given = ran.some(r => r.command === command.name && r.refused === code)
         || mine.some(o => o.outcome.kind === 'refused' && o.outcome.code === code);
       if (!given) findings.push({ kind: 'unreachable-rejection', command: command.name, code });

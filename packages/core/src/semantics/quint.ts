@@ -1,4 +1,4 @@
-import { MAX_PENDING, deliverCommand, pendingField, type SemanticsSpec } from './explore.js';
+import { MAX_PENDING, deliverCommand, pendingField, stateCondition, type SemanticsSpec } from './explore.js';
 import { parseExpr, substitute, type Expr } from './expr.js';
 
 /**
@@ -69,7 +69,7 @@ const num = (value: number): Expr => ({ kind: 'num', value });
  */
 function paths(spec: SemanticsSpec, command: string, env: Map<string, Expr>, refused: 'block' | 'keep', depth = 0): Path[] {
   const c = spec.commands[command]!;
-  const refusals = Object.values(c.rejects ?? {}).map(s => substitute(parseExpr(String(s)), env));
+  const refusals = Object.values(c.rejects ?? {}).map(s => substitute(parseExpr(stateCondition(s)), env));
   const out: Path[] = refused === 'keep' && refusals.length > 0 ? [{ guards: [anyOf(refusals)], env, trail: [command + ' refused'] }] : [];
   const earlier: Expr[] = [];
   for (const branch of c.emits) {

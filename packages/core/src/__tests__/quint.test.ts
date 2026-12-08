@@ -128,6 +128,13 @@ describe('Quint export', () => {
     expect(() => renderQuint(spec, 'door')).toThrow('field "locked" mixes');
   });
 
+  it('writes a refusal that depends only on the input as never holding in the state', () => {
+    const spec = flags();
+    spec.commands['lock']!.rejects = { NOT_YOURS: 'input', LOCKED: 'locked' };
+    const quint = renderQuint(spec, 'door');
+    expect(quint).toContain('  action lock = all {\n    not(false),\n    not(locked),');
+  });
+
   it('takes the same steps to the same states as the explorer', () => {
     expectSameAsExplorer(flags());
     expectSameAsExplorer(formox());

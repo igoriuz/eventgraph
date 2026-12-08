@@ -82,7 +82,7 @@ Silent until an aggregate declares `state`. See [Behaviour](behaviour.md).
 | `invariant-can-break` | ✗ | Some sequence of commands, each allowed on its own, ends in a state the invariant forbids. The trace is the shortest such sequence: either a refusal is missing on the way, or an effect is wrong, or the invariant is. |
 | `lifecycle-trap` | ✗ | A state the aggregate can reach but never leave towards its end: no sequence of allowed commands emits an event with ends_lifecycle any more. The user is stuck, or the record stays open forever. |
 | `reaction-refused` | ! | In some order of events the command a policy runs is refused, for example because the user acted first. The reaction then does not happen, and since a policy has no screen, nobody is told. The trace is the shortest such order: handle it with a compensating path (a failure event someone sees), or make the refusal impossible. |
-| `refusal-never-happens` | ! | A refusal whose condition is false in every state where it would be asked, often because an earlier refusal already covers it. The caller handles a code that never comes. |
+| `refusal-never-happens` | ! | A refusal whose condition is false in every state where it would be asked, often because an earlier refusal already covers it. The caller handles a code that never comes. A refusal that only the command's input or the caller decides (a wrong token, not the host) is written with the condition input and is not reported. |
 | `state-out-of-range` | ✗ | An event sets a field to a value outside what the state declares, such as moving past the last item. In code this is an index out of range or an enum case nobody handles. |
 
 ## parity

@@ -11,7 +11,10 @@ export interface SemanticsSpec {
   state: Record<string, string[] | string>;
   initial: State;
   commands: Record<string, {
-    /** Refusal code → the condition under which it is the answer; the first that holds wins. */
+    /**
+     * Refusal code → the condition under which it is the answer; the first that holds wins.
+     * The whole condition `input` (INPUT_ONLY) marks a refusal only the command's input or the caller decides.
+     */
     rejects?: Record<string, string>;
     /** Outcomes, the first branch whose condition holds (none = always). */
     emits: Array<{ when?: string; events: string[] }>;
@@ -41,7 +44,14 @@ export interface Step {
 }
 
 export interface Compiled {
-  commands: Array<{ name: string; rejects: Array<[string, Expr]>; emits: Array<{ when?: Expr; events: string[] }>; byPolicyOnly: boolean }>;
+  commands: Array<{
+    name: string;
+    rejects: Array<[string, Expr]>;
+    /** Codes whose condition is input: never the answer in a state, and not expected to be. */
+    inputOnly: string[];
+    emits: Array<{ when?: Expr; events: string[] }>;
+    byPolicyOnly: boolean;
+  }>;
   events: Map<string, Array<[string, Expr]>>;
   invariants: Array<[string, Expr]>;
   inDomain: (field: string, value: unknown) => boolean;
@@ -50,6 +60,16 @@ export interface Compiled {
   policies: NonNullable<SemanticsSpec['policies']>;
 }
 
+/**
+ * A refusal written with the whole condition `input` depends only on the
+ * command's input or on who asks (a wrong token, not the host): no state makes
+ * it the answer, and the check does not expect one to.
+ */
+export const INPUT_ONLY = 'input';
+export const isInputOnly = (condition: unknown) => String(condition).trim() === INPUT_ONLY;
+/** The refusal's condition as the state sees it: an input-only one never holds. */
+export const stateCondition = (condition: unknown) => (isInputOnly(condition) ? 'false' : String(condition));
+
 function compile(spec: SemanticsSpec): Compiled {
   const known = new Set(['true', 'false', ...Object.keys(spec.state)]);
   for (const domain of Object.values(spec.state)) if (Array.isArray(domain)) domain.forEach(v => known.add(String(v)));
@@ -57,12 +77,14 @@ function compile(spec: SemanticsSpec): Compiled {
   const parseExpr = (source: string): Expr => {
     const expr = parseRaw(source);
     const unknown = namesIn(expr).find(name => !known.has(name));
+    if (unknown === INPUT_ONLY) throw new Error(`"${INPUT_ONLY}" stands alone in "${source}": as the whole condition it marks a refusal only the command's input or the caller decides`);
     if (unknown) throw new Error(`"${unknown}" in "${source}" is neither a state field nor one of their values`);
     return expr;
   };
   const domains = new Map(Object.entries(spec.state).map(([field, domain]) => {
     // A plain name, as conditions write it; it also keeps clear of the queues ("pending <policy>").
     if (!/^[A-Za-z_][\w-]*$/.test(field)) throw new Error(`field "${field}" is not a name a condition can use`);
+    if (field === INPUT_ONLY) throw new Error(`field "${field}" is reserved: a refusal whose whole condition is ${INPUT_ONLY} depends only on the command's input`);
     if (Array.isArray(domain)) return [field, (v: unknown) => domain.includes(v as string)] as const;
     const range = /^(\d+)\.\.(\d+)$/.exec(String(domain));
     if (!range) throw new Error(`field "${field}": a domain is a list of values or "min..max"`);
@@ -79,7 +101,8 @@ function compile(spec: SemanticsSpec): Compiled {
   const commands = Object.entries(spec.commands).map(([name, command]) => ({
     name,
     byPolicyOnly: command.byPolicyOnly === true,
-    rejects: Object.entries(command.rejects ?? {}).map(([code, source]): [string, Expr] => [code, parseExpr(String(source))]),
+    rejects: Object.entries(command.rejects ?? {}).map(([code, source]): [string, Expr] => [code, parseExpr(stateCondition(source))]),
+    inputOnly: Object.entries(command.rejects ?? {}).filter(([, source]) => isInputOnly(source)).map(([code]) => code),
     emits: command.emits.map(branch => {
       for (const event of branch.events) {
         if (!events.has(event)) throw new Error(`command "${name}" emits "${event}", which has no effects entry`);
