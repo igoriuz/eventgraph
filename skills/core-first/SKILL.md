@@ -16,7 +16,7 @@ Concept and decisions behind this: `docs/core-concept.md` in the eventgraph repo
 (this skill lives in its `skills/` folder).
 
 **Running eventgraph.** `eventgraph <cmd>` below means the CLI from npm, pinned to the
-minor version this skill was written against: `npx -y eventgraph-cli@0.8 <cmd>`. Check
+minor version this skill was written against: `npx -y eventgraph-cli@0.9 <cmd>`. Check
 `command -v eventgraph` first; a project may have it installed.
 
 ## References — read before writing code
