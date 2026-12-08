@@ -99,7 +99,7 @@ defineRule(
   (g, self) =>
     each(g, 'trap', (f, b) =>
       withTrace(
-        finding(self, b.aggregate, 'can get stuck in ' + stateText(f.trace.at(-1)?.state ?? {}) + ', with no way to end',
+        finding(self, f.owner ? node(b, f.owner) : b.aggregate, 'can get stuck in ' + stateText(f.trace.at(-1)?.state ?? {}) + ', with no way to end',
           'Allow a command from that state that leads to an ending event.'),
         f.trace
       )

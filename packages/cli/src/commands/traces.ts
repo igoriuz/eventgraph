@@ -13,7 +13,7 @@ export function behaviourSpecOrExit(aggregate: string): { id: string; spec: Sema
     console.error('Error: ' + (error as Error).message);
     process.exit(1);
   }
-  const behaviour = behaviourOf(graph).find(b => id && graph.getNode(id) === b.aggregate);
+  const behaviour = behaviourOf(graph).find(b => id && b.members.includes(graph.getNode(id)!));
   if (!behaviour) {
     console.error('Error: "' + aggregate + '" is not an aggregate with state. See docs/behaviour.md.');
     process.exit(1);

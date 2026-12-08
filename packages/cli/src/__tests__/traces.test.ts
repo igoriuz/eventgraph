@@ -37,6 +37,30 @@ describe('quint', () => {
   });
 });
 
+describe('aggregates linked by policies', () => {
+  const SHOP = join(import.meta.dirname, '../../../core/src/__tests__/fixtures/shop-policies.model.yaml');
+  beforeEach(() => {
+    mkdirSync(join(root, 'eventgraph', 'contexts', 'shop'), { recursive: true });
+    writeFileSync(join(root, 'eventgraph', 'eventgraph.yaml'), 'name: t\npreset: event-modeling\ncontexts: [shop]\n');
+    copyFileSync(SHOP, join(root, 'eventgraph', 'contexts', 'shop', 'model.yaml'));
+  });
+
+  it('writes the joint table for either aggregate', () => {
+    for (const aggregate of ['order', 'payment']) {
+      const { stdout, status } = tryCli('traces ' + aggregate, { cwd: root });
+      expect(status, aggregate).toBe(0);
+      expect(JSON.parse(stdout).transitions.some((t: { command: string }) => t.command === 'deliver charge-on-order')).toBe(true);
+    }
+  });
+
+  it('says plainly that quint does not export policies yet', () => {
+    const { stdout, status } = tryCli('quint order', { cwd: root });
+    expect(status).toBe(1);
+    expect(stdout).toContain('Error: policies are not exported to Quint yet');
+    expect(stdout).not.toMatch(/at .*\.js:\d+/);
+  });
+});
+
 describe('traces', () => {
   it('writes the checked transitions as a replay table', () => {
     const { stdout, status } = tryCli('traces workout-session -o table.json', { cwd: root });

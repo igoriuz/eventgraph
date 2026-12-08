@@ -76,7 +76,8 @@ describe('behaviour across aggregates linked by policies', () => {
     (raw.edges as Record<string, Record<string, string[]>>)['belongs-to']!['order-archived'] = ['order'];
     const found = hits(raw);
     expect(found).not.toContain('event-never-happens shop.order-archived');
-    expect(found.filter(h => h.startsWith('lifecycle-trap'))).toEqual([]);
+    // The order can always end now; time may close it before it is placed, which leaves the payment never requested.
+    expect(found).not.toContain('lifecycle-trap shop.order');
   });
 
   it('reports a policy declared idempotent whose repeat changes the state', () => {

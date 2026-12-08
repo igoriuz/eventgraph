@@ -14,7 +14,13 @@ export function registerQuintCommand(program: Command): void {
     .option('-o, --output <file>', 'write to a file instead of stdout')
     .action((aggregate: string, opts: { output?: string }) => {
       const { id, spec } = behaviourSpecOrExit(aggregate);
-      const code = renderQuint(spec, id.split('.').pop()!.replace(/-/g, '_'));
+      let code: string;
+      try {
+        code = renderQuint(spec, id.split('.').pop()!.replace(/-/g, '_'));
+      } catch (error) {
+        console.error('Error: ' + (error as Error).message);
+        process.exit(1);
+      }
       if (opts.output) {
         writeFileSync(opts.output, code);
         console.log('Quint module written to ' + opts.output + '; check it with: quint verify ' + opts.output + ' --invariant=allInvariants');

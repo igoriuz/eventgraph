@@ -19,8 +19,11 @@ export interface SemanticsSpec {
   /** Event → field → new value, computed from the state before the event. */
   events: Record<string, Record<string, string>>;
   invariants?: Record<string, string>;
-  /** Events that end the lifecycle; from every reachable state one must stay reachable. */
-  ends?: string[];
+  /**
+   * Events that end the lifecycle; from every reachable state one must stay
+   * reachable. Aggregates checked together give one list each, by aggregate.
+   */
+  ends?: string[] | Record<string, { events: string[]; fields: string[] }>;
   /**
    * Reactions: when `on` is emitted, `invoke` runs. A sync policy runs inside
    * the same step (same_transaction); any other waits in a queue and is
@@ -41,7 +44,8 @@ export type SemanticsFinding =
   | { kind: 'dead-command'; command: string }
   | { kind: 'unreached-event'; event: string }
   | { kind: 'unreachable-rejection'; command: string; code: string }
-  | { kind: 'trap'; trace: Step[] }
+  /** owner: the aggregate stuck, when several are checked together. */
+  | { kind: 'trap'; owner?: string; trace: Step[] }
   /** The command passed its refusals but none of its emits branches applies. */
   | { kind: 'no-branch'; command: string; trace: Step[] }
   /** A policy's command was refused: the reaction did not happen, and nobody is told. */
@@ -250,7 +254,9 @@ export function checkSemantics(spec: SemanticsSpec, options: { maxStates?: numbe
     ...brokenInvariants(run),
     ...outOfDomain(run),
     ...unusedPaths(run),
-    ...(spec.ends?.length ? traps(run, new Set(spec.ends)) : []),
+    ...Object.entries(Array.isArray(spec.ends) ? { '': { events: spec.ends, fields: Object.keys(spec.state) } } : spec.ends ?? {})
+      .filter(([, life]) => life.events.length > 0)
+      .flatMap(([owner, life]) => traps(run, life, owner || undefined)),
     ...policyFindings(run),
   ];
   const transitions = run.outcomes.filter(o => o.outcome.kind === 'done').length;
@@ -309,16 +315,16 @@ function unusedPaths(run: Exploration): SemanticsFinding[] {
 }
 
 /** A reachable state from which no path still emits a lifecycle end; the first one found. */
-function traps(run: Exploration, ends: Set<string>): SemanticsFinding[] {
+function traps(run: Exploration, life: { events: string[]; fields: string[] }, owner?: string): SemanticsFinding[] {
   const done = run.outcomes.filter(isDone);
-  // A state that looks as if an end just happened (applying the end's effects
-  // changes nothing) has ended: it cannot be stuck on the way to one.
-  const hasEnded = (state: State) =>
-    [...ends].some(e => (run.model.events.get(e) ?? []).length > 0 && run.model.events.get(e)!.every(([field, effect]) => evaluate(effect, state) === state[field]));
-  const canEnd = new Set([
-    ...done.filter(o => o.outcome.events.some(e => ends.has(e))).map(o => o.from),
-    ...[...run.states].filter(([, state]) => hasEnded(state)).map(([key]) => key),
-  ]);
+  const ends = new Set(life.events);
+  const ending = done.filter(o => o.outcome.events.some(e => ends.has(e)));
+  // The aggregate has ended wherever its own fields are as an end left them;
+  // what else goes on (another aggregate, a late delivery) cannot trap it.
+  const own = (key: string) => JSON.stringify(life.fields.map(f => run.states.get(key)![f]));
+  const endedAs = new Set(ending.map(o => own(o.outcome.to)));
+  const ended = [...run.states.keys()].filter(key => endedAs.has(own(key)));
+  const canEnd = new Set([...ended, ...ending.map(o => o.from)]);
   for (let grew = true; grew; ) {
     grew = false;
     for (const o of done) {
@@ -329,7 +335,7 @@ function traps(run: Exploration, ends: Set<string>): SemanticsFinding[] {
     }
   }
   const trapped = [...run.states.keys()].find(k => !canEnd.has(k));
-  return trapped === undefined ? [] : [{ kind: 'trap', trace: pathTo(run, trapped) }];
+  return trapped === undefined ? [] : [{ kind: 'trap', ...(owner ? { owner } : {}), trace: pathTo(run, trapped) }];
 }
 
 /** Refused reactions and idempotency claims that do not hold; the first place each happens. */
