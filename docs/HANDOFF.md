@@ -48,7 +48,7 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     (Java 21) both pass the Formox session and catch the seeded first-draft bug
     with the same 4-step trace. The real-Quint test runs only with
     `EVENTGRAPH_QUINT=1` (needs network). Next: policies across aggregates in
-    the checker: built 2026-12-08 (unreleased). Aggregates linked by
+    the checker: built 2026-12-08, released in 0.9.0. Aggregates linked by
     policies are checked in one state space (prefixed fields, invariants may
     read the other aggregate); same_transaction policies run in the step,
     others through a bounded queue (`deliver <policy>` steps); new rules
@@ -56,8 +56,8 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     `shop-policies.model.yaml`. Also fixed: an aggregate that had ended
     (state equal to an end event's effects) no longer counts as a trap. Not
     yet: policies in the Quint export; ends of a group are a union (one ended
-    aggregate counts as "can end"). Next: release 0.9.0 when Igor says so;
-    then the Evemly design questions.
+    aggregate counts as "can end"). Next: the Evemly design questions
+    (Igor ok 2026-12-08), concept first.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
@@ -206,10 +206,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.8.0 (tag `v0.8.0`, 2026-12-08). A release needs the
+Released is 0.9.0 (tag `v0.9.0`, 2026-12-08). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.9.0 adds: policies across aggregates in the behaviour lane (`reaction-refused`, `idempotency-broken`); an aggregate that has ended is no longer a trap. Only models with `state` on aggregates linked by policies see new findings.
 
 What 0.8.0 adds (additive): `eventgraph quint <aggregate> [-o]`.
 
