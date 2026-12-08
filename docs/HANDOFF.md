@@ -77,6 +77,16 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     decide on job-spans-aggregates for retention.start-purge and
     payments.handle-stripe-event.
 
+- **Behaviour/export fixes from Evemly (2026-12-08, branch fix-behaviour-export, unmerged,
+  unreleased):** Quint types true/false fields as bool; an event owned by another aggregate
+  changes nothing on the emitting one (as behaviour.md says) and only its owner's fields in a
+  policy group; the refusal condition `input` marks a refusal only the input or the caller
+  decides (no refusal-never-happens). Verified on Evemly: quint typecheck + run pass for
+  membership, shot and event without hand patches; traces unchanged; marking Evemly's 52
+  `"false"` refusals would take check from 136 to 84 warnings (41 of them are input/caller by
+  their comments; 11 are unbuilt checks, other members or a failing port). Open: whether
+  those 11 deserve their own marker; start-purge's refusals are reported once per aggregate it
+  acts on (3x).
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
   (hook, quickstart, agent setup, a docs table); the reference moved to

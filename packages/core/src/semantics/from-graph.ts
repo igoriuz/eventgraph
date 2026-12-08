@@ -2,7 +2,7 @@ import type { EventGraph } from '../graph.js';
 import type { GraphNode } from '../schema.js';
 import { flag, hasFlag, idOf, sources, targets } from '../rules/kit.js';
 import { checkSemantics, type SemanticsReport } from './check.js';
-import type { SemanticsSpec } from './explore.js';
+import { INPUT_ONLY, type SemanticsSpec } from './explore.js';
 import { parseExpr, substitute, toSource, type Expr } from './expr.js';
 
 /**
@@ -215,6 +215,11 @@ function analyse(graph: EventGraph, aggregate: GraphNode, peers: GraphNode[] = [
   const initial = flag(aggregate, 'initial');
   if (!isMapping(state) || Object.keys(state).length === 0) {
     gap(aggregate, 'state is not a mapping of field to values', 'Write state: { field: [value, value] } or { field: "0..3" }.');
+  }
+  if (isMapping(state) && INPUT_ONLY in state) {
+    // Checked together with others, fields get a prefix, and the marker would quietly read this field.
+    gap(aggregate, `field "${INPUT_ONLY}" is reserved: a refusal whose whole condition is ${INPUT_ONLY} depends only on the command's input`,
+      'Rename the field.');
   }
   if (!isMapping(initial)) {
     gap(aggregate, 'state has no initial values', 'Add initial: { field: value } for every state field.');

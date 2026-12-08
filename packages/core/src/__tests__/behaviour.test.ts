@@ -161,6 +161,15 @@ describe('refusals that depend only on the input', () => {
     expect(f!.message).toContain('"input" stands alone');
   });
 
+  it('reserve the name for the marker in aggregates checked together', () => {
+    const raw = shop();
+    raw.nodes['payment']!.state = { pstatus: ['none', 'pending', 'captured', 'failed'], input: ['no', 'yes'] };
+    raw.nodes['payment']!.initial = { pstatus: 'none', input: 'no' };
+    raw.nodes['charge']!.rejects = { NOT_YOURS: 'input', ALREADY_CHARGED: 'pstatus != none' };
+    const gaps = check(raw).filter(f => f.rule === 'behaviour-incomplete').map(f => f.message);
+    expect(gaps.join('\n')).toContain('"input" is reserved');
+  });
+
   it('reserve the name for the marker', () => {
     const raw = session();
     raw.nodes['workout-session']!.state = { ...(raw.nodes['workout-session']!.state as object), input: ['no', 'yes'] };
