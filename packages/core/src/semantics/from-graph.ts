@@ -1,7 +1,8 @@
 import type { EventGraph } from '../graph.js';
 import type { GraphNode } from '../schema.js';
-import { flag, idOf, sources, targets } from '../rules/kit.js';
+import { flag, hasFlag, idOf, sources, targets } from '../rules/kit.js';
 import { checkSemantics, type SemanticsReport, type SemanticsSpec } from './check.js';
+import { parseExpr, substitute, toSource, type Expr } from './expr.js';
 
 /**
  * Reads an aggregate's behaviour out of the graph, where it sits beside the
@@ -57,15 +58,119 @@ export function withBehaviourCache<T>(fn: () => T): T {
   }
 }
 
-/** Every aggregate that declares state, read and checked. */
+/**
+ * Every aggregate that declares state, read and checked. Aggregates that
+ * policies connect (an event of one sets off a command on another) are checked
+ * together, in one state space, so the interleavings between them count.
+ */
 export function behaviourOf(graph: EventGraph): AggregateBehaviour[] {
   const cached = run?.get(graph);
   if (cached) return cached;
-  const result = graph.getNodesByType('aggregate').filter(a => flag(a, 'state') !== undefined).map(a => analyse(graph, a));
+  const stateful = graph.getNodesByType('aggregate').filter(a => flag(a, 'state') !== undefined);
+  const result = groups(graph, stateful).map(group => {
+    const parts = group.map(a => analyse(graph, a));
+    return parts.length === 1 && policiesOf(graph, group).length === 0 ? check(parts[0]!) : check(merge(graph, group, parts));
+  });
   run?.set(graph, result);
   return result;
 }
 
+const statefulTarget = (graph: EventGraph, command: GraphNode) =>
+  targets(graph, command, 'acts-on').find(a => flag(a, 'state') !== undefined);
+const ownerOf = (graph: EventGraph, event: GraphNode) =>
+  targets(graph, event, 'belongs-to').find(a => flag(a, 'state') !== undefined)
+  ?? sources(graph, event, 'produces', 'command').map(c => statefulTarget(graph, c)).find(Boolean);
+
+/** Policies from an event of one aggregate in the group to a command on one. */
+function policiesOf(graph: EventGraph, group: GraphNode[]) {
+  return graph.getNodesByType('policy').flatMap(policy =>
+    sources(graph, policy, 'triggers', 'event').flatMap(event =>
+      targets(graph, policy, 'invokes').filter(c => c.type === 'command').flatMap(command => {
+        const from = ownerOf(graph, event);
+        const to = statefulTarget(graph, command);
+        return from && to && group.includes(from) && group.includes(to) ? [{ policy, event, command }] : [];
+      })
+    )
+  );
+}
+
+/** Connected parts: two stateful aggregates are linked when a policy runs from one into the other. */
+function groups(graph: EventGraph, stateful: GraphNode[]): GraphNode[][] {
+  const link = new Map(stateful.map(a => [a, a]));
+  const root = (a: GraphNode): GraphNode => (link.get(a) === a ? a : root(link.get(a)!));
+  for (const { event, command } of policiesOf(graph, stateful)) {
+    link.set(root(ownerOf(graph, event)!), root(statefulTarget(graph, command)!));
+  }
+  const byRoot = new Map<GraphNode, GraphNode[]>();
+  for (const a of stateful) byRoot.set(root(a), [...(byRoot.get(root(a)) ?? []), a]);
+  return [...byRoot.values()];
+}
+
+function check(result: AggregateBehaviour): AggregateBehaviour {
+  if (result.gaps.length > 0 || !result.spec) {
+    delete result.spec;
+    return result;
+  }
+  try {
+    result.report = checkSemantics(result.spec);
+  } catch (error) {
+    result.gaps.push({ node: result.aggregate, message: (error as Error).message, hint: 'Fix the condition or the state declaration it names.' });
+    delete result.spec;
+  }
+  return result;
+}
+
+/**
+ * One spec for aggregates linked by policies. Fields get their aggregate as a
+ * prefix (order__status), since two aggregates may both call a field status;
+ * every condition and effect is rewritten to match.
+ */
+function merge(graph: EventGraph, group: GraphNode[], parts: AggregateBehaviour[]): AggregateBehaviour {
+  const gaps = parts.flatMap(p => p.gaps);
+  const nodes = new Map(parts.flatMap(p => [...p.nodes]));
+  const single = group.length === 1;
+  const prefix = (a: GraphNode, field: string) => (single ? field : a.id.replace(/-/g, '_') + '__' + field);
+  const spec: SemanticsSpec = { state: {}, initial: {}, commands: {}, events: {}, invariants: {}, ends: [], policies: [] };
+  // An invariant may read any aggregate of the group (an order shipped only when its payment is captured).
+  const anyField = new Map<string, Expr>();
+  parts.forEach((part, i) => Object.keys(part.spec?.state ?? {}).forEach(f => anyField.has(f) || anyField.set(f, { kind: 'name', name: prefix(group[i]!, f) })));
+  parts.forEach((part, i) => {
+    if (!part.spec) return;
+    const a = group[i]!;
+    const env = new Map<string, Expr>(Object.keys(part.spec.state).map(f => [f, { kind: 'name', name: prefix(a, f) }]));
+    const rename = (source: string) => toSource(substitute(parseExpr(source), env));
+    for (const [f, d] of Object.entries(part.spec.state)) spec.state[prefix(a, f)] = d;
+    for (const [f, v] of Object.entries(part.spec.initial)) spec.initial[prefix(a, f)] = v;
+    for (const [name, c] of Object.entries(part.spec.commands)) {
+      spec.commands[name] = {
+        rejects: c.rejects && Object.fromEntries(Object.entries(c.rejects).map(([code, w]) => [code, rename(w)])),
+        emits: c.emits.map(b => ({ when: b.when === undefined ? undefined : rename(b.when), events: b.events })),
+      };
+    }
+    for (const [name, effect] of Object.entries(part.spec.events)) {
+      const renamed = Object.fromEntries(Object.entries(effect).map(([f, v]) => [prefix(a, f), rename(v)]));
+      // An event two aggregates know (one produces it, the other owns it) keeps both halves.
+      spec.events[name] = { ...(spec.events[name] ?? {}), ...renamed };
+    }
+    const across = new Map([...anyField, ...env]);
+    for (const [name, holds] of Object.entries(part.spec.invariants ?? {})) spec.invariants![name] = toSource(substitute(parseExpr(holds), across));
+    spec.ends!.push(...(part.spec.ends ?? []));
+  });
+  const keyOf = (n: GraphNode) => [...nodes].find(([, node]) => node === n)?.[0] ?? n.id;
+  for (const { policy, event, command } of policiesOf(graph, group)) {
+    const invoke = keyOf(command);
+    if (spec.commands[invoke]) {
+      const issued = sources(graph, command, 'issues').length + sources(graph, command, 'offers').length > 0;
+      spec.commands[invoke]!.byPolicyOnly = !issued;
+    }
+    nodes.set(policy.id, policy);
+    spec.policies!.push({ name: policy.id, on: keyOf(event), invoke, sync: hasFlag(policy, 'same_transaction'), idempotent: flag(policy, 'idempotent') === true });
+  }
+  if (spec.ends!.length === 0) delete spec.ends;
+  return { aggregate: group[0]!, gaps, nodes, domains: spec.state, spec };
+}
+
+/** One aggregate's behaviour as a spec, with what is missing; not yet checked. */
 function analyse(graph: EventGraph, aggregate: GraphNode): AggregateBehaviour {
   const gaps: Gap[] = [];
   const nodes = new Map<string, GraphNode>();
@@ -161,16 +266,5 @@ function analyse(graph: EventGraph, aggregate: GraphNode): AggregateBehaviour {
     spec.invariants![name(invariant)] = String(holds);
   }
 
-  const result: AggregateBehaviour = { aggregate, gaps, nodes, domains: spec.state, spec };
-  if (gaps.length > 0) {
-    delete result.spec;
-    return result;
-  }
-  try {
-    result.report = checkSemantics(spec);
-  } catch (error) {
-    delete result.spec;
-    gap(aggregate, (error as Error).message, 'Fix the condition or the state declaration it names.');
-  }
-  return result;
+  return { aggregate, gaps, nodes, domains: spec.state, spec };
 }

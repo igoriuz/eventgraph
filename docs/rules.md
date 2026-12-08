@@ -2,7 +2,7 @@
 
 # Rules
 
-44 rules in 7 lanes. The lanes come in the order `check` reports them, the rules within one alphabetically. The `event-modeling` preset enables all of them; a preset without a `rules:` key checks shape only. How to silence a finding on purpose is in [Checking](checking.md#saying-yes-deliberately).
+46 rules in 7 lanes. The lanes come in the order `check` reports them, the rules within one alphabetically. The `event-modeling` preset enables all of them; a preset without a `rules:` key checks shape only. How to silence a finding on purpose is in [Checking](checking.md#saying-yes-deliberately).
 
 ✗ is an error, ! a warning. `eventgraph rules` prints the same list.
 
@@ -76,8 +76,10 @@ Silent until an aggregate declares `state`. See [Behaviour](behaviour.md).
 | `behaviour-incomplete` | ✗ | Once an aggregate declares state, everything acting on it has to say what it does: when each refusal applies, which event a command emits when, what each event changes, what each invariant requires. A half-described aggregate would be checked against behaviour nobody wrote, so it is not checked at all until it is whole. The same goes for a state in which a command passes its refusals but none of its emits branches applies: the code does something there, and the model does not say what. |
 | `command-never-succeeds` | ! | In no reachable state does the command get past its refusals. It is either dead, or a refusal condition is wider than intended. |
 | `event-never-happens` | ! | No reachable sequence emits the event, so everything reacting to it is dead too. |
+| `idempotency-broken` | ✗ | The policy is declared idempotent, but delivering the same event twice changes the state again. At-least-once delivery will do exactly that, so the duplicate charge or row is a matter of time. |
 | `invariant-can-break` | ✗ | Some sequence of commands, each allowed on its own, ends in a state the invariant forbids. The trace is the shortest such sequence: either a refusal is missing on the way, or an effect is wrong, or the invariant is. |
 | `lifecycle-trap` | ✗ | A state the aggregate can reach but never leave towards its end: no sequence of allowed commands emits an event with ends_lifecycle any more. The user is stuck, or the record stays open forever. |
+| `reaction-refused` | ! | In some order of events the command a policy runs is refused, for example because the user acted first. The reaction then does not happen, and since a policy has no screen, nobody is told. The trace is the shortest such order: handle it with a compensating path (a failure event someone sees), or make the refusal impossible. |
 | `refusal-never-happens` | ! | A refusal whose condition is false in every state where it would be asked, often because an earlier refusal already covers it. The caller handles a code that never comes. |
 | `state-out-of-range` | ✗ | An event sets a field to a value outside what the state declares, such as moving past the last item. In code this is an index out of range or an enum case nobody handles. |
 

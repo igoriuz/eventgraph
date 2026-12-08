@@ -109,6 +109,30 @@ export function parseExpr(source: string): Expr {
   return result;
 }
 
+/** Replaces names by expressions, e.g. fields by what an earlier event set them to. */
+export function substitute(expr: Expr, env: Map<string, Expr>): Expr {
+  switch (expr.kind) {
+    case 'num': return expr;
+    case 'name': return env.get(expr.name) ?? expr;
+    case 'list': return { ...expr, items: expr.items.map(e => substitute(e, env)) };
+    case 'not': return { ...expr, operand: substitute(expr.operand, env) };
+    case 'if': return { ...expr, cond: substitute(expr.cond, env), then: substitute(expr.then, env), else: substitute(expr.else, env) };
+    case 'binary': return { ...expr, left: substitute(expr.left, env), right: substitute(expr.right, env) };
+  }
+}
+
+/** Back to source, fully parenthesised, so it parses to the same tree. */
+export function toSource(expr: Expr): string {
+  switch (expr.kind) {
+    case 'num': return String(expr.value);
+    case 'name': return expr.name;
+    case 'list': return '[' + expr.items.map(toSource).join(', ') + ']';
+    case 'not': return 'not (' + toSource(expr.operand) + ')';
+    case 'if': return '(if ' + toSource(expr.cond) + ' then ' + toSource(expr.then) + ' else ' + toSource(expr.else) + ')';
+    case 'binary': return '(' + toSource(expr.left) + ' ' + expr.op + ' ' + toSource(expr.right) + ')';
+  }
+}
+
 /** Every name an expression mentions: fields and enum literals alike. */
 export function namesIn(expr: Expr): string[] {
   switch (expr.kind) {

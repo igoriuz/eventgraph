@@ -101,6 +101,28 @@ The same trace is in the finding's `trace` field for agents (MCP
 `eventgraph_check`, `check --json`). The rules are listed under
 [behaviour in Rules](rules.md#behaviour).
 
+## Policies and several aggregates
+
+A policy whose triggering event and invoked command both touch aggregates with
+`state` takes part in the check. Aggregates that policies link are checked
+together, in one state space, with their fields prefixed by the aggregate
+(`order__status`, `payment__pstatus`), so an invariant on one may read the
+other (`status == shipped implies pstatus == captured`).
+
+- A policy with `same_transaction` runs inside the step that sets it off.
+- Any other waits in a queue (up to two per policy) and is delivered later,
+  interleaved with every other command: `deliver <policy>` in a trace.
+- A command only a policy invokes is never tried directly.
+
+Two more rules then apply:
+
+| Rule | Finds |
+| --- | --- |
+| `reaction-refused` | an order of events in which the policy's command is refused, e.g. the customer cancels before the payment is captured: the money is taken and nobody is told |
+| `idempotency-broken` | a policy declared `idempotent` whose second delivery changes the state again |
+
+`quint` does not export policies yet; `check` covers them.
+
 ## Choosing the ranges
 
 The check is exhaustive *within* the declared ranges: `exercise: 0..1` checks a

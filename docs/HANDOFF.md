@@ -48,7 +48,16 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     (Java 21) both pass the Formox session and catch the seeded first-draft bug
     with the same 4-step trace. The real-Quint test runs only with
     `EVENTGRAPH_QUINT=1` (needs network). Next: policies across aggregates in
-    the checker (and the Quint export), started 2026-12-08 (Igor ok).
+    the checker: built 2026-12-08 (unreleased). Aggregates linked by
+    policies are checked in one state space (prefixed fields, invariants may
+    read the other aggregate); same_transaction policies run in the step,
+    others through a bounded queue (`deliver <policy>` steps); new rules
+    `reaction-refused` and `idempotency-broken`; fixture
+    `shop-policies.model.yaml`. Also fixed: an aggregate that had ended
+    (state equal to an end event's effects) no longer counts as a trap. Not
+    yet: policies in the Quint export; ends of a group are a union (one ended
+    aggregate counts as "can end"). Next: release 0.9.0 when Igor says so;
+    then the Evemly design questions.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines

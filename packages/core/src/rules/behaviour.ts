@@ -108,6 +108,42 @@ defineRule(
 
 defineRule(
   {
+    id: 'reaction-refused',
+    severity: 'warn',
+    lane: 'behaviour',
+    about:
+      'In some order of events the command a policy runs is refused, for example because the user acted first. The reaction then does not happen, and since a policy has no screen, nobody is told. The trace is the shortest such order: handle it with a compensating path (a failure event someone sees), or make the refusal impossible.',
+  },
+  (g, self) =>
+    each(g, 'policy-refused', (f, b) =>
+      withTrace(
+        finding(self, node(b, f.policy), 'its command is refused with ' + f.code + ' after this sequence, and nobody is told',
+          'Produce a failure event someone sees when this happens, or refuse the earlier step that makes it possible.'),
+        f.trace
+      )
+    )
+);
+
+defineRule(
+  {
+    id: 'idempotency-broken',
+    severity: 'error',
+    lane: 'behaviour',
+    about:
+      'The policy is declared idempotent, but delivering the same event twice changes the state again. At-least-once delivery will do exactly that, so the duplicate charge or row is a matter of time.',
+  },
+  (g, self) =>
+    each(g, 'not-idempotent', (f, b) =>
+      withTrace(
+        finding(self, node(b, f.policy), 'declared idempotent, but a second delivery changes the state again',
+          'Refuse the repeat (a condition on the state the first delivery left), or drop the idempotent flag.'),
+        f.trace
+      )
+    )
+);
+
+defineRule(
+  {
     id: 'command-never-succeeds',
     severity: 'warn',
     lane: 'behaviour',

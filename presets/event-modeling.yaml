@@ -103,6 +103,8 @@ rules:
   - command-never-succeeds
   - refusal-never-happens
   - event-never-happens
+  - reaction-refused
+  - idempotency-broken
   # Parity — silent until a cli or tool surface offers or reads something
   - command-ui-only
   - read-model-ui-only
