@@ -377,6 +377,8 @@ anything but a positive whole number; `check`, `verify`, `validate` and
   across several; a CLI and an MCP server writing at the same moment are
   unguarded.
 
+- **Unreleased on main (2026-12-09):** fixes found while modelling Evemly — Quint export types true/false fields as bool; an event's effects apply only to its owning aggregate; new refusal condition `input` (decided by input or caller, no refusal-never-happens warning). Next: release (version bump + npm publish, Igor), then Evemly switches its 41 input/caller refusals to `input`. Filed, not fixed: refusal-never-happens reported once per aggregate a command acts on; an event on two stateful aggregates with an effect on one makes the other incomplete; quoted 'true'/'false' state values do not match boolean literals.
+
 ## The parity lane (merged 2026-11-14, unreleased)
 
 Surface kinds `cli` and `tool`; lane `parity` (`packages/core/src/rules/parity.ts`)
