@@ -1,5 +1,6 @@
 import type { EventGraph } from '../graph.js';
-import type { Step, SemanticsFinding } from '../semantics/check.js';
+import type { SemanticsFinding } from '../semantics/check.js';
+import type { Step } from '../semantics/explore.js';
 import { behaviourOf, type AggregateBehaviour } from '../semantics/from-graph.js';
 import { defineRule, finding, type Finding } from './kit.js';
 

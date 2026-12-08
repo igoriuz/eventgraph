@@ -1,4 +1,4 @@
-import { explore, type SemanticsSpec } from './check.js';
+import { explore, type SemanticsSpec } from './explore.js';
 import type { State } from './expr.js';
 
 /**

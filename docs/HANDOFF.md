@@ -55,8 +55,14 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     `reaction-refused` and `idempotency-broken`; fixture
     `shop-policies.model.yaml`. Also fixed: an aggregate that had ended
     (state equal to an end event's effects) no longer counts as a trap. Not
-    yet: policies in the Quint export; ends of a group are a union (one ended
-    aggregate counts as "can end"). Next: the Evemly design questions
+    yet: policies in the Quint export. Review 2026-12-08 (logic-review +
+    maintenance) fixed: a trap per aggregate in a group (ended = own fields as
+    an end left them), group-wide names, one queue per policy and command,
+    `traces`/`quint` for linked aggregates; check.ts split into explore.ts
+    (walking) and check.ts (judging). Filed, not fixed: job-spans-aggregates
+    also warns when a person's screen offers the same command; `time:` steps
+    run after the end; a refusal inside a same_transaction policy does not roll
+    back the outer command; MAX_PENDING=2 drops a third queued emission. Next: the Evemly design questions
     (Igor ok 2026-12-08): concept `docs/concept-modelling-gaps.md`, six
     all six decided 2026-12-08 ("1-6 ja"); all six built
     2026-12-08 (unreleased; `slice` JSON/MCP: `aggregate` became

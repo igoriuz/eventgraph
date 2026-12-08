@@ -1,4 +1,4 @@
-import type { SemanticsSpec } from './check.js';
+import type { SemanticsSpec } from './explore.js';
 import { parseExpr, substitute, type Expr } from './expr.js';
 
 /**

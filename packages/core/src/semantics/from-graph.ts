@@ -1,7 +1,8 @@
 import type { EventGraph } from '../graph.js';
 import type { GraphNode } from '../schema.js';
 import { flag, hasFlag, idOf, sources, targets } from '../rules/kit.js';
-import { checkSemantics, type SemanticsReport, type SemanticsSpec } from './check.js';
+import { checkSemantics, type SemanticsReport } from './check.js';
+import type { SemanticsSpec } from './explore.js';
 import { parseExpr, substitute, toSource, type Expr } from './expr.js';
 
 /**
@@ -228,42 +229,7 @@ function analyse(graph: EventGraph, aggregate: GraphNode, peers: GraphNode[] = [
     ends: flag(aggregate, 'immortal') ? undefined : own.filter(e => flag(e, 'ends_lifecycle') === true).map(name),
   };
 
-  for (const command of commands) {
-    const produced = targets(graph, command, 'produces');
-    const rejects = flag(command, 'rejects');
-    if (Array.isArray(rejects) && rejects.length > 0) {
-      gap(command, 'its refusals have no conditions', 'Write rejects as a mapping: { CODE: condition under which it refuses }.');
-    }
-    const emits = flag(command, 'emits');
-    let branches: SemanticsSpec['commands'][string]['emits'];
-    if (emits === undefined) {
-      const ownProduced = produced.filter(e => own.includes(e));
-      if (ownProduced.length > 1) {
-        gap(command, 'produces ' + ownProduced.length + ' events of this aggregate but does not say which one when',
-          'Add emits: [{ when: condition, events: [...] }, { events: [...] }], first match wins.');
-      }
-      branches = [{ events: ownProduced.map(name) }];
-    } else if (!Array.isArray(emits) || emits.some(b => !isMapping(b) || !Array.isArray(b.events))) {
-      gap(command, 'emits is not a list of branches', 'Write emits: [{ when: condition, events: [event-id] }].');
-      branches = [];
-    } else {
-      branches = (emits as Array<{ when?: unknown; events: unknown[] }>).map(b => ({
-        when: b.when === undefined ? undefined : String(b.when),
-        events: b.events.map(id => {
-          const event = produced.find(e => e.id === id || idOf(e) === id);
-          if (!event) {
-            gap(command, 'emits "' + String(id) + '", which it does not produce', 'Add a produces edge to it, or fix the id.');
-            return String(id);
-          }
-          return name(event);
-        }),
-      }));
-    }
-    spec.commands[name(command)] = {
-      rejects: isMapping(rejects) ? Object.fromEntries(Object.entries(rejects).map(([k, v]) => [k, String(v)])) : undefined,
-      emits: branches,
-    };
-  }
+  for (const command of commands) spec.commands[name(command)] = readCommand(graph, command, own, name, gap);
 
   // Time decides a derived event: it can happen in any state, as its own step.
   for (const event of own.filter(e => hasFlag(e, 'derived'))) {
@@ -290,4 +256,48 @@ function analyse(graph: EventGraph, aggregate: GraphNode, peers: GraphNode[] = [
   }
 
   return { aggregate, members: [aggregate], gaps, nodes, domains: spec.state, spec };
+}
+
+/** A command's refusals and outcome branches, with what is missing reported as gaps. */
+function readCommand(
+  graph: EventGraph,
+  command: GraphNode,
+  own: GraphNode[],
+  name: (n: GraphNode) => string,
+  gap: (node: GraphNode, message: string, hint: string) => void
+): SemanticsSpec['commands'][string] {
+  const produced = targets(graph, command, 'produces');
+  const rejects = flag(command, 'rejects');
+  if (Array.isArray(rejects) && rejects.length > 0) {
+    gap(command, 'its refusals have no conditions', 'Write rejects as a mapping: { CODE: condition under which it refuses }.');
+  }
+  const emits = flag(command, 'emits');
+  let branches: SemanticsSpec['commands'][string]['emits'];
+  if (emits === undefined) {
+    const ownProduced = produced.filter(e => own.includes(e));
+    if (ownProduced.length > 1) {
+      gap(command, 'produces ' + ownProduced.length + ' events of this aggregate but does not say which one when',
+        'Add emits: [{ when: condition, events: [...] }, { events: [...] }], first match wins.');
+    }
+    branches = [{ events: ownProduced.map(name) }];
+  } else if (!Array.isArray(emits) || emits.some(b => !isMapping(b) || !Array.isArray(b.events))) {
+    gap(command, 'emits is not a list of branches', 'Write emits: [{ when: condition, events: [event-id] }].');
+    branches = [];
+  } else {
+    branches = (emits as Array<{ when?: unknown; events: unknown[] }>).map(b => ({
+      when: b.when === undefined ? undefined : String(b.when),
+      events: b.events.map(id => {
+        const event = produced.find(e => e.id === id || idOf(e) === id);
+        if (!event) {
+          gap(command, 'emits "' + String(id) + '", which it does not produce', 'Add a produces edge to it, or fix the id.');
+          return String(id);
+        }
+        return name(event);
+      }),
+    }));
+  }
+  return {
+    rejects: isMapping(rejects) ? Object.fromEntries(Object.entries(rejects).map(([k, v]) => [k, String(v)])) : undefined,
+    emits: branches,
+  };
 }
