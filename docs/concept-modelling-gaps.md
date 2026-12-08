@@ -90,7 +90,11 @@ file works. It also writes new nodes in block style next to compact ones.
 **Recommend A.** The block style is a plain bug: new nodes are written inline
 when they fit, like the rest of the file (no decision needed).
 
-## Decisions
+## Decided
+
+2026-12-08, Igor: "1-6 ja", all as recommended (A).
+
+## Decisions (as asked)
 
 1. Cross-aggregate reads: reuse `reads` (A). Other answer: a new edge word.
 2. Read-models may `calls` a service (A).
@@ -98,6 +102,10 @@ when they fit, like the rest of the file (no decision needed).
 4. One event may belong to and end several aggregates (A).
 5. Scheduler/consumer-issued commands on several aggregates warn like policies (A).
 6. `apply` takes several files, validated together (A).
+
+## Built
+
+- 2026-12-08: 1 (`reads` from command and invariant to aggregate, read-model to invariant), 2 (`calls` from read-model), 6 (`apply a.yaml b.yaml`, fragments of one context merged, validated once). The block-style point turned out to be already handled: `setNodeInDocument` writes a node inline when it fits (`applyFlowIfShort`); nothing changed.
 
 ## Releases
 

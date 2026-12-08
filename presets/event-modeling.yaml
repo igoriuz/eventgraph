@@ -42,6 +42,10 @@ edgeRules:
   - { type: invokes, from: policy, to: command }
   - { type: reads, from: screen, to: read-model }
   - { type: reads, from: policy, to: read-model }
+  # Depends on another aggregate's data or rule: impact follows these backwards.
+  - { type: reads, from: command, to: aggregate }
+  - { type: reads, from: invariant, to: aggregate }
+  - { type: reads, from: read-model, to: invariant }
   - { type: offers, from: screen, to: command }
   - { type: navigates-to, from: screen, to: screen }
   - { type: belongs-to, from: event, to: aggregate }
@@ -52,6 +56,7 @@ edgeRules:
   - { type: affects, from: decision, to: "*" }
   - { type: blocks, from: question, to: "*" }
   - { type: calls, from: command, to: service }
+  - { type: calls, from: read-model, to: service }
 
 # Completeness rules, enforced by `eventgraph check`. Every one of these was
 # hardened against real applications rather than derived on paper.

@@ -60,12 +60,12 @@ function sleep(ms: number): void {
 export function registerApplyCommand(program: Command): void {
   program
     .command('apply')
-    .argument('[file]', 'Model file, or - for stdin', '-')
+    .argument('[files...]', 'Model files, or - for stdin; several are validated together, all or nothing')
     .description('Merge one or more context models into the project')
     .option('--replace', 'Replace the named contexts instead of merging into them')
     .option('--dry-run', 'Report what would change without writing')
     .option('--json', 'machine-readable output')
-    .action((file, opts) => {
+    .action((files: string[], opts) => {
       const projectDir = findProjectDir();
       if (!projectDir) {
         console.error('Error: No eventgraph project found. Run "eventgraph init" first.');
@@ -73,7 +73,7 @@ export function registerApplyCommand(program: Command): void {
       }
       let incoming: ContextModel[];
       try {
-        incoming = parseContextModels(readInput(file));
+        incoming = mergeByContext((files.length > 0 ? files : ['-']).flatMap(file => parseContextModels(readInput(file))));
       } catch (error) {
         console.error(`Error: ${(error as Error).message}`);
         process.exit(2);
@@ -108,6 +108,24 @@ export function registerApplyCommand(program: Command): void {
         console.log(`  ${change.context}: ${bits.join(', ')}`);
       }
     });
+}
+
+/**
+ * Fragments of one context from several files become one model, so the
+ * project is validated once with all of them in place: fragments that point at
+ * each other across contexts are accepted together or not at all.
+ */
+function mergeByContext(models: ContextModel[]): ContextModel[] {
+  const byContext = new Map<string, ContextModel>();
+  for (const model of models) {
+    const seen = byContext.get(model.context);
+    if (!seen) byContext.set(model.context, { ...model, nodes: [...model.nodes], edges: [...model.edges] });
+    else {
+      seen.nodes.push(...model.nodes);
+      seen.edges.push(...model.edges);
+    }
+  }
+  return [...byContext.values()];
 }
 
 function summary(change: ContextChange) {
