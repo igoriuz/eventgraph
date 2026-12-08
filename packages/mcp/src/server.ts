@@ -19,7 +19,7 @@ loadProject(projectDir);
 
 const server = new McpServer({
   name: 'eventgraph',
-  version: '0.11.0',
+  version: '0.12.0',
 });
 
 // Each tool carries its own description and input schema, so registering is
