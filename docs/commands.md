@@ -2,7 +2,7 @@
 
 ```
 eventgraph init --yes               scaffold a project, no prompts
-eventgraph apply                    merge a model from a file or stdin
+eventgraph apply                    merge models from files or stdin; several files are validated together, all or nothing
 eventgraph add / connect            write one node or edge
 eventgraph migrate                  rewrite older contexts in the compact form
 eventgraph scaffold                 extract a partial model from source

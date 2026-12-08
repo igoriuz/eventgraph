@@ -86,6 +86,19 @@ describe('apply', () => {
     expect(model(dir, 'fulfilment').nodes).toHaveLength(1);
   });
 
+  it('takes fragments from several files that point at each other across contexts, validated together', () => {
+    const dir = project();
+    writeFileSync(join(TMP, 'a.yaml'), 'context: shop\nnodes:\n  pay: { type: command }\nedges:\n  produces: { pay: [billing.paid] }\n');
+    writeFileSync(join(TMP, 'b.yaml'), 'context: billing\nnodes:\n  paid: { type: event }\n');
+    writeFileSync(join(TMP, 'c.yaml'), 'context: shop\nnodes:\n  refund: { type: command }\n');
+
+    expect(run('apply a.yaml', TMP).status).toBe(1);
+    const result = run('apply a.yaml b.yaml c.yaml', TMP);
+    expect(result.status, result.stdout).toBe(0);
+    expect(model(dir, 'shop').nodes.map(n => n.id)).toEqual(['customer', 'pay', 'refund']);
+    expect(model(dir, 'billing').nodes).toHaveLength(1);
+  });
+
   it('replaces a node of the same id rather than duplicating it', () => {
     const dir = project();
     run('apply -', TMP, `context: shop\nnodes:\n  customer: { type: actor, label: Buyer }\n`);

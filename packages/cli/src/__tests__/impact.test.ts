@@ -21,6 +21,16 @@ afterEach(() => {
 });
 
 describe('impact', () => {
+  it('lists a command that reads another aggregate among what depends on it', () => {
+    writeFileSync(
+      join(root, 'eventgraph', 'contexts', 'app', 'model.yaml'),
+      'context: app\nnodes:\n  shot: { type: aggregate }\n  edit-settings: { type: command }\nedges:\n  reads: { edit-settings: [shot] }\n'
+    );
+    const { stdout, status } = tryCli('impact shot', { cwd: root });
+    expect(status).toBe(0);
+    expect(stdout).toContain('edit-settings');
+  });
+
   it('refuses a bare id that names a node in two contexts', () => {
     mkdirSync(join(root, 'eventgraph', 'contexts', 'billing'), { recursive: true });
     writeFileSync(join(root, 'eventgraph', 'eventgraph.yaml'), 'name: t\npreset: event-modeling\ncontexts: [app, billing]\n');

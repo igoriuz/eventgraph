@@ -58,7 +58,9 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     yet: policies in the Quint export; ends of a group are a union (one ended
     aggregate counts as "can end"). Next: the Evemly design questions
     (Igor ok 2026-12-08): concept `docs/concept-modelling-gaps.md`, six
-    decisions waiting for Igor.
+    all six decided 2026-12-08 ("1-6 ja"); 1, 2, 6 built
+    (unreleased); next: 3, 4, 5 (derived events, one event ending several
+    aggregates, scheduler-issued commands spanning aggregates), then 0.10.0.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines

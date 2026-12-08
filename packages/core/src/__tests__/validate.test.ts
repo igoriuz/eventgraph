@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { EventGraph } from '../graph.js';
 import { validateGraph, loadPreset } from '../validate.js';
@@ -38,6 +39,18 @@ describe('validateGraph', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatchObject({ type: 'invalid-name', nodeId: 'shared.shared.guest' });
     expect(errors[0].message).toContain('remove the context prefix');
+  });
+
+  it('accepts reads into another aggregate or rule, and a read-model calling a service, in the event-modeling preset', () => {
+    const preset = loadPreset('event-modeling', join(import.meta.dirname, '../../../../presets'));
+    const node = (id: string, type: string) => graph.addNode({ id, type, label: id, context: 'c' });
+    node('edit-settings', 'command'); node('shot', 'aggregate'); node('edit-lock', 'invariant');
+    node('roll', 'read-model'); node('can-see-shot', 'invariant'); node('signer', 'service');
+    graph.addEdge({ from: 'c.edit-settings', to: 'c.shot', type: 'reads' });
+    graph.addEdge({ from: 'c.edit-lock', to: 'c.shot', type: 'reads' });
+    graph.addEdge({ from: 'c.roll', to: 'c.can-see-shot', type: 'reads' });
+    graph.addEdge({ from: 'c.roll', to: 'c.signer', type: 'calls' });
+    expect(validateGraph(graph, preset)).toEqual([]);
   });
 
   it('rejects unknown node types', () => {
