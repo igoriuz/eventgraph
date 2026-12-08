@@ -1,5 +1,6 @@
 import type { EventGraph } from '../graph.js';
-import { BACKEND_KINDS, defineRule, finding, flag, hasFlag, idOf, kindOf, sources, targets, rejectionCodes } from './kit.js';
+import type { GraphNode } from '../schema.js';
+import { BACKEND_KINDS, defineRule, finding, flag, hasFlag, idOf, issuedOnlyHeadlessly, kindOf, sources, targets, rejectionCodes } from './kit.js';
 
 /**
  * Completeness rules for a model that describes a backend.
@@ -66,6 +67,35 @@ defineRule(
           p,
           'reaction is not declared idempotent, but redelivery is guaranteed',
           'Make the invoked command safe to repeat (dedupe key, conditional write) and set data.idempotent, or set data.same_transaction to a reason if the code runs it inside the triggering write.'
+        )
+      );
+  }
+);
+
+defineRule(
+  {
+    id: 'job-spans-aggregates',
+    severity: 'warn',
+    lane: 'backend',
+    about:
+      'A command that a job, a consumer or a headless actor issues on its own and that writes to several aggregates has the same problem as such a policy: the writes are separate transactions, nobody watches, and a crash in between leaves half of them done. A command a person issues is left alone; its handler normally writes in one transaction, and the person sees a failure.',
+  },
+  (g, self) => {
+    if (!isBackend(g)) return [];
+    const unattended = (c: GraphNode) =>
+      sources(g, c, 'offers').some(s => flag(s, 'kind') === 'job' || flag(s, 'kind') === 'consumer') ||
+      issuedOnlyHeadlessly(g, c);
+    return g
+      .getNodesByType('command')
+      .filter(c => !hasFlag(c, 'same_transaction') && unattended(c))
+      .map(c => ({ c, aggregates: new Set(targets(g, c, 'acts-on').map(idOf)) }))
+      .filter(x => x.aggregates.size > 1)
+      .map(x =>
+        finding(
+          self,
+          x.c,
+          'issued unattended and writes to ' + x.aggregates.size + ' aggregates',
+          'Make the steps resumable (one command per aggregate, or a reconcile job that finishes a half-done run), or set data.same_transaction to a reason if one transaction covers them.'
         )
       );
   }

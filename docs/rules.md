@@ -2,7 +2,7 @@
 
 # Rules
 
-46 rules in 7 lanes. The lanes come in the order `check` reports them, the rules within one alphabetically. The `event-modeling` preset enables all of them; a preset without a `rules:` key checks shape only. How to silence a finding on purpose is in [Checking](checking.md#saying-yes-deliberately).
+48 rules in 7 lanes. The lanes come in the order `check` reports them, the rules within one alphabetically. The `event-modeling` preset enables all of them; a preset without a `rules:` key checks shape only. How to silence a finding on purpose is in [Checking](checking.md#saying-yes-deliberately).
 
 ✗ is an error, ! a warning. `eventgraph rules` prints the same list.
 
@@ -27,9 +27,10 @@ Always on. Every node has both halves: what causes it and what consumes it.
 | `aggregate-no-lifecycle-end` | ! | Most aggregates need an end state — archived, cancelled, deleted. Missing one usually means the lifecycle was never thought through. |
 | `command-no-actor` | ✗ | Every command needs an origin: an actor, a policy, a screen — or a named non-human trigger. |
 | `command-no-effect` | ✗ | A command producing no event changes nothing observable. |
+| `derived-event-triggers-policy` | ✗ | A derived event is computed when someone reads, so nothing ever emits it: no message carries it, and a policy hanging on it never runs. Something has to notice the moment — a job that runs then and issues a command, whose event the policy reacts to. |
 | `event-no-consumer` | ✗ | A fact nobody reacts to is dead weight. Either something projects it, a policy acts on it, or it is explicitly terminal. |
 | `event-orphan` | ! | An event belonging to no aggregate has no owner of its consistency. |
-| `event-uncaused` | ✗ | Facts do not appear on their own — some command must produce them. |
+| `event-uncaused` | ✗ | Facts do not appear on their own — some command must produce them. The exception is a moment that time decides (capture closed, offer expired): it is computed on read, and data.derived says how. |
 | `invariant-unenforced` | ✗ | An invariant no command upholds is prose, not design. |
 | `open-question-blocking` | ! | Unanswered questions gating other nodes should surface before more design is piled on top of them. |
 | `policy-incomplete` | ✗ | A policy is by definition event-in, command-out. Missing either half makes it inert. |
@@ -63,6 +64,7 @@ Silent until the model declares an endpoint, consumer or job, or `backend: true`
 | `command-no-rejection` | ! | A command that upholds an invariant can refuse. If the refusal neither produces an event nor comes back to the caller as a code in rejects, the caller is told nothing and the refusal cannot be observed, alerted on, or counted. A code in rejects is enough when the caller hears it synchronously; verify then checks that every caller handles it. |
 | `endpoint-anonymous` | ✗ | An endpoint that names no caller has no stated authorisation. Some endpoints genuinely are public, but that has to be a decision rather than an omission — the two look identical in code and differ only in intent. |
 | `failure-silenced` | ✗ | A rejection marked terminal is a swallowed error. `terminal` says "nothing reacts, deliberately", which is a defensible call for a success and almost never one for a failure — an unobserved refusal cannot be alerted on or counted. An unconsumed failure that is *not* marked terminal is already reported by event-no-consumer, so this rule deliberately covers only what that one lets through. |
+| `job-spans-aggregates` | ! | A command that a job, a consumer or a headless actor issues on its own and that writes to several aggregates has the same problem as such a policy: the writes are separate transactions, nobody watches, and a crash in between leaves half of them done. A command a person issues is left alone; its handler normally writes in one transaction, and the person sees a failure. |
 | `policy-not-idempotent` | ✗ | Across a real message boundary delivery is at-least-once, so every policy will eventually run twice on the same event. A policy that is not safe to repeat is a double-charge or a duplicate row waiting for a retry to happen. A policy the code runs inside the triggering write (same_transaction) crosses no boundary and is never redelivered. |
 | `policy-spans-aggregates` | ! | One reaction writing to several aggregates cannot be atomic — each write is its own transaction. Partial completion is therefore a state the system will reach, and it needs a compensating path rather than an assumption that it will not happen. A policy the code runs inside the triggering write (same_transaction) is atomic by construction. |
 | `read-model-consistency-unstated` | ! | A projection fed by events is either read-your-own-write or lagging, and callers are built against whichever the author assumed. Leaving it unsaid is how "I saved it but the list is empty" reaches production. |

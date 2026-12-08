@@ -106,6 +106,7 @@ when they fit, like the rest of the file (no decision needed).
 ## Built
 
 - 2026-12-08: 1 (`reads` from command and invariant to aggregate, read-model to invariant), 2 (`calls` from read-model), 6 (`apply a.yaml b.yaml`, fragments of one context merged, validated once). The block-style point turned out to be already handled: `setNodeInDocument` writes a node inline when it fits (`applyFlowIfShort`); nothing changed.
+- 2026-12-08: 3 (`derived` events: not uncaused, a time step in the behaviour check, new rule `derived-event-triggers-policy`), 4 (several `belongs-to`: lifecycle and the end rule already worked; `slice` now lists `aggregates`, also in its JSON and the MCP tool, replacing `aggregate`), 5 (rule `job-spans-aggregates`: a command offered by a job or consumer surface, or issued only by headless actors, acting on several aggregates). Not covered: an event belonging to two aggregates that both declare `state` (its effect would name fields of both).
 
 ## Releases
 

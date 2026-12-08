@@ -44,7 +44,8 @@ export interface Slice {
   actors: GraphNode[];
   screens: GraphNode[];
   causedBy: GraphNode[];
-  aggregate: GraphNode | undefined;
+  /** Usually one; an event that ends several at once (a cascading purge) belongs to each. */
+  aggregates: GraphNode[];
   /** What reacts to it. */
   readModels: GraphNode[];
   policies: GraphNode[];
@@ -105,7 +106,7 @@ export function slice(graph: EventGraph, eventId: string): Slice {
     actors: [...actors.values()],
     screens: [...screens.values()],
     causedBy,
-    aggregate: outgoing('belongs-to')[0],
+    aggregates: outgoing('belongs-to'),
     readModels,
     policies: outgoing('triggers'),
     shownOn: [...shownOn.values()],
@@ -187,7 +188,7 @@ export function sliceGraph(graph: EventGraph, eventId: string): EventGraph {
     ...s.readModels,
     ...s.policies,
     ...s.shownOn,
-    ...(s.aggregate ? [s.aggregate] : []),
+    ...s.aggregates,
   ];
   return subgraph(graph, members.map(idOf));
 }
