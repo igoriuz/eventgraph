@@ -234,10 +234,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.11.0 (tag `v0.11.0`, 2026-12-08). A release needs the
+Released is 0.12.0 (tag `v0.12.0`, 2026-12-09). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.12.0 fixes and adds: the Quint export types true/false fields as bool; an event's effects apply only to the aggregate that owns it (as docs/behaviour.md says); new refusal condition `input` for refusals the state does not decide (no refusal-never-happens warning for them).
 
 What 0.11.0 adds: `eventgraph quint` exports policies (sync ones inside the action, queued ones as counters with `deliver` actions) and a `stay` step, so Apalache no longer reports an ended lifecycle as a deadlock.
 
@@ -377,7 +379,6 @@ anything but a positive whole number; `check`, `verify`, `validate` and
   across several; a CLI and an MCP server writing at the same moment are
   unguarded.
 
-- **Unreleased on main (2026-12-09):** fixes found while modelling Evemly — Quint export types true/false fields as bool; an event's effects apply only to its owning aggregate; new refusal condition `input` (decided by input or caller, no refusal-never-happens warning). Next: release (version bump + npm publish, Igor), then Evemly switches its 41 input/caller refusals to `input`. Filed, not fixed: refusal-never-happens reported once per aggregate a command acts on; an event on two stateful aggregates with an effect on one makes the other incomplete; quoted 'true'/'false' state values do not match boolean literals.
 
 ## The parity lane (merged 2026-11-14, unreleased)
 
