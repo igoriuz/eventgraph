@@ -56,6 +56,20 @@ function expectSameAsExplorer(spec: SemanticsSpec) {
   }
 }
 
+/** A door with a boolean field, as YAML gives it: true and false, not strings. */
+const flags = (): SemanticsSpec => parse(`
+state: { locked: [false, true], opened: 0..1 }
+initial: { locked: false, opened: 0 }
+commands:
+  lock: { rejects: { LOCKED: locked }, emits: [{ events: [locked] }] }
+  open: { rejects: { LOCKED: locked == true }, emits: [{ when: opened == 0, events: [opened] }, { events: [] }] }
+events:
+  locked: { locked: "true" }
+  opened: { opened: opened + 1 }
+invariants:
+  opened-before-lock: not locked or opened <= 1
+`);
+
 const dirs: string[] = [];
 afterAll(() => dirs.forEach(d => rmSync(d, { recursive: true, force: true })));
 
@@ -99,7 +113,30 @@ describe('Quint export', () => {
     expect(quint).toContain('  // place-order -> order-placed; policy charge-on-order: charge refused');
   });
 
+  it('types a field of true and false as bool, so Quint can typecheck it', () => {
+    const quint = renderQuint(flags(), 'door');
+    expect(quint).toContain('  var locked: bool');
+    expect(quint).toContain("    locked' = false,");
+    expect(quint).toContain('    Set(false, true).contains(locked),');
+    expect(quint).not.toContain('"true"');
+    expect(quint).not.toContain('"false"');
+  });
+
+  it('refuses a field whose values mix kinds Quint cannot hold in one type', () => {
+    const spec = flags();
+    spec.state.locked = [false, 'jammed'] as unknown as string[];
+    expect(() => renderQuint(spec, 'door')).toThrow('field "locked" mixes');
+  });
+
+  it('writes a refusal that depends only on the input as never holding in the state', () => {
+    const spec = flags();
+    spec.commands['lock']!.rejects = { NOT_YOURS: 'input', LOCKED: 'locked' };
+    const quint = renderQuint(spec, 'door');
+    expect(quint).toContain('  action lock = all {\n    not(false),\n    not(locked),');
+  });
+
   it('takes the same steps to the same states as the explorer', () => {
+    expectSameAsExplorer(flags());
     expectSameAsExplorer(formox());
     expectSameAsExplorer(firstDraft());
     expectSameAsExplorer(shop());
@@ -126,5 +163,6 @@ describe('Quint export', () => {
     expect(run(shop()).stdout).toContain('[ok] No violation found');
     expect(run(shop(chargeInTheOrderWrite)).stdout).toContain('[ok] No violation found');
     expect(run(shop(shipUnpaid)).stdout).toContain('[violation]');
+    expect(run(flags()).stdout).toContain('[ok] No violation found');
   }, 120_000);
 });

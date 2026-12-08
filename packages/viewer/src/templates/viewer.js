@@ -111,7 +111,7 @@ function behaviourBox(n) {
     rows.push(...Object.entries(d.state).map(([k, v]) => `<li><b>${esc(k)}</b>: ${Array.isArray(v) ? v.map(esc).join(' · ') : 'from ' + esc(String(v)).replace('..', ' to ')}${d.initial && k in d.initial ? `, starts at <b>${esc(d.initial[k])}</b>` : ''}</li>`));
   }
   if (d.rejects && !Array.isArray(d.rejects) && typeof d.rejects === 'object') {
-    rows.push(...Object.entries(d.rejects).map(([code, c]) => `<li>Refused with <b>${esc(code)}</b> when ${say(c)}</li>`));
+    rows.push(...Object.entries(d.rejects).map(([code, c]) => `<li>Refused with <b>${esc(code)}</b> when ${String(c).trim() === 'input' ? 'the input or the caller says so' : say(c)}</li>`));
   }
   if (Array.isArray(d.emits)) {
     rows.push(...d.emits.map(b => `<li>${b.when ? 'When ' + say(b.when) : 'Otherwise'}: ${(b.events || []).map(id => byId.get(id) ? link(byId.get(id)) : esc(id)).join(', ')}</li>`));

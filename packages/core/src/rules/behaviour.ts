@@ -162,11 +162,11 @@ defineRule(
     severity: 'warn',
     lane: 'behaviour',
     about:
-      'A refusal whose condition is false in every state where it would be asked, often because an earlier refusal already covers it. The caller handles a code that never comes.',
+      'A refusal whose condition is false in every state where it would be asked, often because an earlier refusal already covers it. The caller handles a code that never comes. A refusal that only the command\'s input or the caller decides (a wrong token, not the host) is written with the condition input and is not reported.',
   },
   (g, self) =>
     each(g, 'unreachable-rejection', (f, b) =>
-      finding(self, node(b, f.command), f.code + ' can never be the answer', 'Drop the code, or reorder the refusals if an earlier one hides it.'))
+      finding(self, node(b, f.command), f.code + ' can never be the answer', 'Drop the code, reorder the refusals if an earlier one hides it, or write its condition as input when only the command\'s input or the caller decides it.'))
 );
 
 defineRule(

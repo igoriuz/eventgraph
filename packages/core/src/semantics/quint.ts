@@ -1,4 +1,4 @@
-import { MAX_PENDING, deliverCommand, pendingField, type SemanticsSpec } from './explore.js';
+import { MAX_PENDING, deliverCommand, pendingField, stateCondition, type SemanticsSpec } from './explore.js';
 import { parseExpr, substitute, type Expr } from './expr.js';
 
 /**
@@ -69,7 +69,7 @@ const num = (value: number): Expr => ({ kind: 'num', value });
  */
 function paths(spec: SemanticsSpec, command: string, env: Map<string, Expr>, refused: 'block' | 'keep', depth = 0): Path[] {
   const c = spec.commands[command]!;
-  const refusals = Object.values(c.rejects ?? {}).map(s => substitute(parseExpr(String(s)), env));
+  const refusals = Object.values(c.rejects ?? {}).map(s => substitute(parseExpr(stateCondition(s)), env));
   const out: Path[] = refused === 'keep' && refusals.length > 0 ? [{ guards: [anyOf(refusals)], env, trail: [command + ' refused'] }] : [];
   const earlier: Expr[] = [];
   for (const branch of c.emits) {
@@ -142,6 +142,15 @@ export function transitions(spec: SemanticsSpec): { fields: string[]; queues: Se
   return { fields, queues: isQueue, steps };
 }
 
+/** A range is an int; a list of values is a bool, int or str by what YAML gave its values. */
+function typeOf(field: string, domain: string[] | string): string {
+  if (!Array.isArray(domain)) return 'int';
+  const kinds = new Set(domain.map(v => typeof v));
+  if (kinds.size > 1) throw new Error(`field "${field}" mixes ${[...kinds].join(' and ')} values, which Quint cannot hold in one variable`);
+  const kind = [...kinds][0];
+  return kind === 'boolean' ? 'bool' : kind === 'number' ? 'int' : 'str';
+}
+
 export function renderQuint(spec: SemanticsSpec, moduleName: string): string {
   const { fields, queues: isQueue, steps } = transitions(spec);
   // Quint has one namespace per module; two of ours may meet in it.
@@ -185,7 +194,7 @@ export function renderQuint(spec: SemanticsSpec, moduleName: string): string {
     '//   quint run ' + moduleName + '.qnt --invariant=allInvariants      (random simulation)',
     '//   quint verify ' + moduleName + '.qnt --invariant=allInvariants   (bounded model checking with Apalache)',
     'module ' + quintName(moduleName) + ' {',
-    ...fields.map(f => '  var ' + quintName(f) + ': ' + (isQueue.has(f) || !Array.isArray(spec.state[f]) ? 'int' : 'str')),
+    ...fields.map(f => '  var ' + quintName(f) + ': ' + (isQueue.has(f) ? 'int' : typeOf(f, spec.state[f]!))),
     '',
     '  action init = all {',
     ...fields.map(f => '    ' + quintName(f) + "' = " + initial(f) + ','),

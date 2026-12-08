@@ -91,7 +91,7 @@ describe('generateViewerHtml', () => {
     const graph = shop();
     graph.addNode({ id: 'order', type: 'aggregate', label: 'Order', context: 'shop', data: { state: { status: ['open', 'placed'] }, initial: { status: 'open' } } });
     const command = graph.getNode('shop.place-order')!;
-    command.data = { rejects: { ALREADY_PLACED: 'status == placed' }, emits: [{ events: ['order-placed'] }] };
+    command.data = { rejects: { NOT_YOURS: 'input', ALREADY_PLACED: 'status == placed' }, emits: [{ events: ['order-placed'] }] };
     graph.getNode('shop.order-placed')!.data = { effect: { status: 'placed' } };
     const broken: Finding = { ...finding, rule: 'invariant-can-break', lane: 'behaviour', node: 'shop.place-order', trace: ['place-order → order-placed'] };
     const html = generateViewerHtml(graph, 'shop', { findings: [broken] });
@@ -101,6 +101,7 @@ describe('generateViewerHtml', () => {
 
     render();
     expect(page.innerHTML).toContain('Refused with <b>ALREADY_PLACED</b> when status is placed');
+    expect(page.innerHTML).toContain('Refused with <b>NOT_YOURS</b> when the input or the caller says so');
     expect(page.innerHTML).toContain('<li>place-order → order-placed</li>');
     location.hash = 'n=' + encodeURIComponent('shop.order');
     render();

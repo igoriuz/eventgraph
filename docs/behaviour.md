@@ -59,14 +59,17 @@ What each node type carries:
 | --- | --- | --- |
 | aggregate | `state` | field → list of values, or `"min..max"` |
 | aggregate | `initial` | the value of every field before the first command |
-| command (`acts-on`) | `rejects` | refusal code → condition, checked in order |
+| command (`acts-on`) | `rejects` | refusal code → condition, checked in order; `input` for one only the input or the caller decides |
 | command (`acts-on`) | `emits` | branches `{ when, events }`; may be left out when the command produces exactly one event of the aggregate |
 | event (`belongs-to`) | `effect` | field → new value, computed from the state before the event; `{}` when it changes nothing modelled |
 | invariant (`guards`) | `holds` | condition true in every reachable state |
 | invariant (`guards`) | `on_input: <reason>` | the rule is about a command's input (a load above zero), so it lives in that command's `rejects`, not in the state |
 
 Events a command emits that belong to another aggregate (a "next loads decided"
-in the training log) are allowed in `emits` and change nothing here. Events with
+in the training log) are allowed in `emits` and change nothing here, even where
+the two aggregates share a field name. When policies link the two aggregates
+(see [Policies and several aggregates](#policies-and-several-aggregates)), the
+event's `effect` changes its owner's fields. Events with
 `ends_lifecycle` are the ends the aggregate must always still reach, unless it
 is `immortal`.
 
@@ -84,6 +87,28 @@ A small language with nothing that can loop, so every check terminates:
 
 A name that is neither a field nor one of their values is reported, so a
 misspelt `finshed` cannot quietly make a condition false.
+
+### Refusals the state does not decide
+
+Some refusals depend only on what the command carries or on who sends it: a
+join token of no event, a wrong password, a caller who is not the host. No
+state makes them the answer, so a condition `false` would be honest but is
+reported as `refusal-never-happens`. Write the whole condition as `input`
+instead:
+
+```yaml
+  join-event:
+    type: command
+    rejects:
+      JOIN_TOKEN_INVALID: input       # the token belongs to no event
+      CAPTURE_CLOSED: capture in [closed, over]
+```
+
+The checker treats it as never holding in a state and does not expect it to;
+`quint` writes it as `false`, `traces` never answers with it, and
+`contract` still lists the code, since the caller has to handle it. `input`
+stands alone: a refusal that is partly state (`purged`, else not the owner)
+keeps its state part as the condition. A state field may not be called `input`.
 
 ## What a finding looks like
 
