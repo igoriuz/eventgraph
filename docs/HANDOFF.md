@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 The `core-first` skill lives in `skills/core-first` since 2026-11-21 (before: an
 unversioned folder in `~/.claude/skills`, now a symlink to this one). It pins the CLI
@@ -54,8 +54,13 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     others through a bounded queue (`deliver <policy>` steps); new rules
     `reaction-refused` and `idempotency-broken`; fixture
     `shop-policies.model.yaml`. Also fixed: an aggregate that had ended
-    (state equal to an end event's effects) no longer counts as a trap. Not
-    yet: policies in the Quint export. Review 2026-12-08 (logic-review +
+    (state equal to an end event's effects) no longer counts as a trap.
+    Policies in the Quint export built 2026-12-08 (unreleased): sync policies
+    inside the action, one action per way; queued ones as counter variables and
+    `deliver` actions; a `stay` stutter step so an ended lifecycle does not
+    deadlock Apalache. A test replays the exported transitions against the
+    explorer in every reachable state; Apalache passes the shop fixture and
+    finds the seeded ship-unpaid break. Review 2026-12-08 (logic-review +
     maintenance) fixed: a trap per aggregate in a group (ended = own fields as
     an end left them), group-wide names, one queue per policy and command,
     `traces`/`quint` for linked aggregates; check.ts split into explore.ts
