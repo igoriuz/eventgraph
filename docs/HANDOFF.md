@@ -55,7 +55,7 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     `reaction-refused` and `idempotency-broken`; fixture
     `shop-policies.model.yaml`. Also fixed: an aggregate that had ended
     (state equal to an end event's effects) no longer counts as a trap.
-    Policies in the Quint export built 2026-12-08 (unreleased): sync policies
+    Policies in the Quint export built 2026-12-08 (released in 0.11.0): sync policies
     inside the action, one action per way; queued ones as counter variables and
     `deliver` actions; a `stay` stutter step so an ended lifecycle does not
     deadlock Apalache. A test replays the exported transitions against the
@@ -224,10 +224,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.10.1 (tag `v0.10.1`, 2026-12-08). A release needs the
+Released is 0.11.0 (tag `v0.11.0`, 2026-12-08). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.11.0 adds: `eventgraph quint` exports policies (sync ones inside the action, queued ones as counters with `deliver` actions) and a `stay` step, so Apalache no longer reports an ended lifecycle as a deadlock.
 
 What 0.10.1 fixes: the behaviour check across aggregates linked by policies (a trap per aggregate, group-wide names, one queue per policy and command) and `traces`/`quint` for such aggregates.
 
