@@ -57,7 +57,8 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     (state equal to an end event's effects) no longer counts as a trap. Not
     yet: policies in the Quint export; ends of a group are a union (one ended
     aggregate counts as "can end"). Next: the Evemly design questions
-    (Igor ok 2026-12-08), concept first.
+    (Igor ok 2026-12-08): concept `docs/concept-modelling-gaps.md`, six
+    decisions waiting for Igor.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
