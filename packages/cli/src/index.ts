@@ -23,7 +23,7 @@ const program = new Command();
 program
   .name('eventgraph')
   .description('Agent-first architecture modeling tool')
-  .version('0.7.0');
+  .version('0.8.0');
 
 registerInitCommand(program);
 registerQueryCommand(program);

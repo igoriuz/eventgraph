@@ -156,5 +156,5 @@ the migration backlog, not a finding to silence.
 ```sh
 puro flutter analyze && puro flutter test \
   && (cd packages/<app>_core && puro dart test) \
-  && npx -y eventgraph-cli@0.7 check && npx -y eventgraph-cli@0.7 verify
+  && npx -y eventgraph-cli@0.8 check && npx -y eventgraph-cli@0.8 verify
 ```

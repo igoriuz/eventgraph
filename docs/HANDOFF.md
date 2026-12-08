@@ -43,12 +43,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     where the tool is missing, e.g. CI). Formox: `ModelContract.generated.swift`
     + `ModelContractTests` (Rejection equals the model's codes). Docs:
     `docs/contract.md`. 
-  - **R3 built (2026-12-08, unreleased):** `eventgraph quint <aggregate>`
+  - **R3 built (2026-12-08, released in 0.8.0):** `eventgraph quint <aggregate>`
     (`packages/core/src/semantics/quint.ts`). Quint 0.35 via npx and Apalache
     (Java 21) both pass the Formox session and catch the seeded first-draft bug
     with the same 4-step trace. The real-Quint test runs only with
     `EVENTGRAPH_QUINT=1` (needs network). Next: policies across aggregates in
-    the checker (and the Quint export), release 0.8.0.
+    the checker (and the Quint export), started 2026-12-08 (Igor ok).
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
@@ -197,10 +197,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.7.0 (tag `v0.7.0`, 2026-12-07). A release needs the
+Released is 0.8.0 (tag `v0.8.0`, 2026-12-08). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.8.0 adds (additive): `eventgraph quint <aggregate> [-o]`.
 
 What 0.7.0 adds (additive): `eventgraph contract --lang ts|swift|dart [-o] [--check]`.
 
