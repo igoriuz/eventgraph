@@ -219,10 +219,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.10.0 (tag `v0.10.0`, 2026-12-08). A release needs the
+Released is 0.10.1 (tag `v0.10.1`, 2026-12-08). A release needs the
 versions raised in the four `package.json` files, `packages/cli/src/index.ts`
 and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.10.1 fixes: the behaviour check across aggregates linked by policies (a trap per aggregate, group-wide names, one queue per policy and command) and `traces`/`quint` for such aggregates.
 
 What 0.10.0 adds: the six Evemly modelling gaps (docs/concept-modelling-gaps.md): `reads` across aggregates, read-models `calls` services, `apply` with several files, `derived` events, one event ending several aggregates, `job-spans-aggregates`. Breaking: `slice` JSON and the MCP slice tool return `aggregates` (list) instead of `aggregate`.
 
