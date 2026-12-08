@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import type { SemanticsSpec } from '../semantics/check.js';
+import type { SemanticsSpec } from '../semantics/explore.js';
 import { quintName, renderQuint } from '../semantics/quint.js';
 
 const formox = (): SemanticsSpec =>

@@ -1,7 +1,8 @@
 import type { EventGraph } from '../graph.js';
 import type { GraphNode } from '../schema.js';
 import { flag, hasFlag, idOf, sources, targets } from '../rules/kit.js';
-import { checkSemantics, type SemanticsReport, type SemanticsSpec } from './check.js';
+import { checkSemantics, type SemanticsReport } from './check.js';
+import type { SemanticsSpec } from './explore.js';
 import { parseExpr, substitute, toSource, type Expr } from './expr.js';
 
 /**
@@ -28,6 +29,8 @@ export interface Gap {
 
 export interface AggregateBehaviour {
   aggregate: GraphNode;
+  /** The aggregates checked together with it (policies link them); itself alone otherwise. */
+  members: GraphNode[];
   /** What is missing or unreadable; when non-empty the aggregate is not checked. */
   gaps: Gap[];
   report?: SemanticsReport;
@@ -68,7 +71,9 @@ export function behaviourOf(graph: EventGraph): AggregateBehaviour[] {
   if (cached) return cached;
   const stateful = graph.getNodesByType('aggregate').filter(a => flag(a, 'state') !== undefined);
   const result = groups(graph, stateful).map(group => {
-    const parts = group.map(a => analyse(graph, a));
+    // Names are chosen once for the group: a bare id two of them share would merge two nodes into one.
+    const peers = group.length > 1 ? group.flatMap(a => involved(graph, a).all) : [];
+    const parts = group.map(a => analyse(graph, a, peers));
     return parts.length === 1 && policiesOf(graph, group).length === 0 ? check(parts[0]!) : check(merge(graph, group, parts));
   });
   run?.set(graph, result);
@@ -130,7 +135,8 @@ function merge(graph: EventGraph, group: GraphNode[], parts: AggregateBehaviour[
   const nodes = new Map(parts.flatMap(p => [...p.nodes]));
   const single = group.length === 1;
   const prefix = (a: GraphNode, field: string) => (single ? field : a.id.replace(/-/g, '_') + '__' + field);
-  const spec: SemanticsSpec = { state: {}, initial: {}, commands: {}, events: {}, invariants: {}, ends: [], policies: [] };
+  const ends: Record<string, { events: string[]; fields: string[] }> = {};
+  const spec: SemanticsSpec = { state: {}, initial: {}, commands: {}, events: {}, invariants: {}, policies: [] };
   // An invariant may read any aggregate of the group (an order shipped only when its payment is captured).
   const anyField = new Map<string, Expr>();
   parts.forEach((part, i) => Object.keys(part.spec?.state ?? {}).forEach(f => anyField.has(f) || anyField.set(f, { kind: 'name', name: prefix(group[i]!, f) })));
@@ -154,37 +160,50 @@ function merge(graph: EventGraph, group: GraphNode[], parts: AggregateBehaviour[
     }
     const across = new Map([...anyField, ...env]);
     for (const [name, holds] of Object.entries(part.spec.invariants ?? {})) spec.invariants![name] = toSource(substitute(parseExpr(holds), across));
-    spec.ends!.push(...(part.spec.ends ?? []));
+    // Each aggregate has to stay able to end; one that can does not cover another.
+    if (Array.isArray(part.spec.ends) && part.spec.ends.length > 0) {
+      ends[idOf(a)] = { events: part.spec.ends, fields: Object.keys(part.spec.state).map(field => prefix(a, field)) };
+      nodes.set(idOf(a), a);
+    }
   });
+  if (Object.keys(ends).length > 0) spec.ends = ends;
   const keyOf = (n: GraphNode) => [...nodes].find(([, node]) => node === n)?.[0] ?? n.id;
-  for (const { policy, event, command } of policiesOf(graph, group)) {
+  const links = policiesOf(graph, group);
+  for (const { policy, event, command } of links) {
     const invoke = keyOf(command);
+    // A policy with several triggers or commands is one delivery per pair, each with its own queue.
+    const base = nodes.has(policy.id) && nodes.get(policy.id) !== policy ? idOf(policy) : policy.id;
+    const name = links.filter(l => l.policy === policy).length > 1 ? base + ' (' + keyOf(event) + ' → ' + invoke + ')' : base;
     if (spec.commands[invoke]) {
       const issued = sources(graph, command, 'issues').length + sources(graph, command, 'offers').length > 0;
       spec.commands[invoke]!.byPolicyOnly = !issued;
     }
-    nodes.set(policy.id, policy);
-    spec.policies!.push({ name: policy.id, on: keyOf(event), invoke, sync: hasFlag(policy, 'same_transaction'), idempotent: flag(policy, 'idempotent') === true });
+    nodes.set(name, policy);
+    spec.policies!.push({ name, on: keyOf(event), invoke, sync: hasFlag(policy, 'same_transaction'), idempotent: flag(policy, 'idempotent') === true });
   }
-  if (spec.ends!.length === 0) delete spec.ends;
-  return { aggregate: group[0]!, gaps, nodes, domains: spec.state, spec };
+  return { aggregate: group[0]!, members: group, gaps, nodes, domains: spec.state, spec };
 }
 
-/** One aggregate's behaviour as a spec, with what is missing; not yet checked. */
-function analyse(graph: EventGraph, aggregate: GraphNode): AggregateBehaviour {
-  const gaps: Gap[] = [];
-  const nodes = new Map<string, GraphNode>();
-  const gap = (node: GraphNode, message: string, hint: string) => gaps.push({ node, message, hint });
-
+/** The nodes one aggregate's behaviour is written in. */
+function involved(graph: EventGraph, aggregate: GraphNode) {
   const commands = sources(graph, aggregate, 'acts-on', 'command');
   const own = sources(graph, aggregate, 'belongs-to', 'event');
   // An invariant about a command's input (a load above zero) is a refusal, not a property of the state.
   const invariants = sources(graph, aggregate, 'guards', 'invariant').filter(i => !flag(i, 'on_input'));
   const emitted = new Set<GraphNode>(own);
   commands.forEach(c => targets(graph, c, 'produces').forEach(e => emitted.add(e)));
+  return { commands, own, invariants, emitted, all: [...commands, ...emitted, ...invariants] };
+}
+
+/** One aggregate's behaviour as a spec, with what is missing; not yet checked. Peers: nodes of the aggregates checked with it. */
+function analyse(graph: EventGraph, aggregate: GraphNode, peers: GraphNode[] = []): AggregateBehaviour {
+  const gaps: Gap[] = [];
+  const nodes = new Map<string, GraphNode>();
+  const gap = (node: GraphNode, message: string, hint: string) => gaps.push({ node, message, hint });
+  const { commands, own, invariants, emitted, all: mine } = involved(graph, aggregate);
 
   // Bare ids read best in conditions and traces; a clash falls back to the qualified id.
-  const all = [...commands, ...emitted, ...invariants];
+  const all = [...mine, ...peers];
   const clash = (n: GraphNode) => all.some(o => o !== n && o.id === n.id);
   const name = (n: GraphNode) => {
     const key = clash(n) ? idOf(n) : n.id;
@@ -210,42 +229,7 @@ function analyse(graph: EventGraph, aggregate: GraphNode): AggregateBehaviour {
     ends: flag(aggregate, 'immortal') ? undefined : own.filter(e => flag(e, 'ends_lifecycle') === true).map(name),
   };
 
-  for (const command of commands) {
-    const produced = targets(graph, command, 'produces');
-    const rejects = flag(command, 'rejects');
-    if (Array.isArray(rejects) && rejects.length > 0) {
-      gap(command, 'its refusals have no conditions', 'Write rejects as a mapping: { CODE: condition under which it refuses }.');
-    }
-    const emits = flag(command, 'emits');
-    let branches: SemanticsSpec['commands'][string]['emits'];
-    if (emits === undefined) {
-      const ownProduced = produced.filter(e => own.includes(e));
-      if (ownProduced.length > 1) {
-        gap(command, 'produces ' + ownProduced.length + ' events of this aggregate but does not say which one when',
-          'Add emits: [{ when: condition, events: [...] }, { events: [...] }], first match wins.');
-      }
-      branches = [{ events: ownProduced.map(name) }];
-    } else if (!Array.isArray(emits) || emits.some(b => !isMapping(b) || !Array.isArray(b.events))) {
-      gap(command, 'emits is not a list of branches', 'Write emits: [{ when: condition, events: [event-id] }].');
-      branches = [];
-    } else {
-      branches = (emits as Array<{ when?: unknown; events: unknown[] }>).map(b => ({
-        when: b.when === undefined ? undefined : String(b.when),
-        events: b.events.map(id => {
-          const event = produced.find(e => e.id === id || idOf(e) === id);
-          if (!event) {
-            gap(command, 'emits "' + String(id) + '", which it does not produce', 'Add a produces edge to it, or fix the id.');
-            return String(id);
-          }
-          return name(event);
-        }),
-      }));
-    }
-    spec.commands[name(command)] = {
-      rejects: isMapping(rejects) ? Object.fromEntries(Object.entries(rejects).map(([k, v]) => [k, String(v)])) : undefined,
-      emits: branches,
-    };
-  }
+  for (const command of commands) spec.commands[name(command)] = readCommand(graph, command, own, name, gap);
 
   // Time decides a derived event: it can happen in any state, as its own step.
   for (const event of own.filter(e => hasFlag(e, 'derived'))) {
@@ -271,5 +255,49 @@ function analyse(graph: EventGraph, aggregate: GraphNode): AggregateBehaviour {
     spec.invariants![name(invariant)] = String(holds);
   }
 
-  return { aggregate, gaps, nodes, domains: spec.state, spec };
+  return { aggregate, members: [aggregate], gaps, nodes, domains: spec.state, spec };
+}
+
+/** A command's refusals and outcome branches, with what is missing reported as gaps. */
+function readCommand(
+  graph: EventGraph,
+  command: GraphNode,
+  own: GraphNode[],
+  name: (n: GraphNode) => string,
+  gap: (node: GraphNode, message: string, hint: string) => void
+): SemanticsSpec['commands'][string] {
+  const produced = targets(graph, command, 'produces');
+  const rejects = flag(command, 'rejects');
+  if (Array.isArray(rejects) && rejects.length > 0) {
+    gap(command, 'its refusals have no conditions', 'Write rejects as a mapping: { CODE: condition under which it refuses }.');
+  }
+  const emits = flag(command, 'emits');
+  let branches: SemanticsSpec['commands'][string]['emits'];
+  if (emits === undefined) {
+    const ownProduced = produced.filter(e => own.includes(e));
+    if (ownProduced.length > 1) {
+      gap(command, 'produces ' + ownProduced.length + ' events of this aggregate but does not say which one when',
+        'Add emits: [{ when: condition, events: [...] }, { events: [...] }], first match wins.');
+    }
+    branches = [{ events: ownProduced.map(name) }];
+  } else if (!Array.isArray(emits) || emits.some(b => !isMapping(b) || !Array.isArray(b.events))) {
+    gap(command, 'emits is not a list of branches', 'Write emits: [{ when: condition, events: [event-id] }].');
+    branches = [];
+  } else {
+    branches = (emits as Array<{ when?: unknown; events: unknown[] }>).map(b => ({
+      when: b.when === undefined ? undefined : String(b.when),
+      events: b.events.map(id => {
+        const event = produced.find(e => e.id === id || idOf(e) === id);
+        if (!event) {
+          gap(command, 'emits "' + String(id) + '", which it does not produce', 'Add a produces edge to it, or fix the id.');
+          return String(id);
+        }
+        return name(event);
+      }),
+    }));
+  }
+  return {
+    rejects: isMapping(rejects) ? Object.fromEntries(Object.entries(rejects).map(([k, v]) => [k, String(v)])) : undefined,
+    emits: branches,
+  };
 }

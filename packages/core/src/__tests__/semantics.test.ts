@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { checkSemantics, type SemanticsSpec } from '../semantics/check.js';
+import { checkSemantics } from '../semantics/check.js';
+import type { SemanticsSpec } from '../semantics/explore.js';
 import { evaluate, parseExpr } from '../semantics/expr.js';
 import { replayTable } from '../semantics/traces.js';
 

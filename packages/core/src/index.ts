@@ -103,7 +103,8 @@ export {
   type Severity,
 } from './rules/index.js';
 export { checkSemantics } from './semantics/check.js';
-export type { SemanticsSpec, SemanticsReport, SemanticsFinding, Step } from './semantics/check.js';
+export type { SemanticsReport, SemanticsFinding } from './semantics/check.js';
+export type { SemanticsSpec, Step } from './semantics/explore.js';
 export { behaviourOf } from './semantics/from-graph.js';
 export { replayTable } from './semantics/traces.js';
 export { renderQuint } from './semantics/quint.js';

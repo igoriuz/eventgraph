@@ -72,6 +72,10 @@ defineRule(
   }
 );
 
+/** The aggregates these commands write to; more than one cannot be one transaction unless the code says so. */
+const aggregatesWritten = (g: EventGraph, commands: GraphNode[]) =>
+  new Set(commands.flatMap(c => targets(g, c, 'acts-on').map(idOf)));
+
 defineRule(
   {
     id: 'job-spans-aggregates',
@@ -88,7 +92,7 @@ defineRule(
     return g
       .getNodesByType('command')
       .filter(c => !hasFlag(c, 'same_transaction') && unattended(c))
-      .map(c => ({ c, aggregates: new Set(targets(g, c, 'acts-on').map(idOf)) }))
+      .map(c => ({ c, aggregates: aggregatesWritten(g, [c]) }))
       .filter(x => x.aggregates.size > 1)
       .map(x =>
         finding(
@@ -116,9 +120,7 @@ defineRule(
       .filter(policy => !hasFlag(policy, 'same_transaction'))
       .map(policy => ({
         policy,
-        aggregates: new Set(
-          targets(g, policy, 'invokes').flatMap(c => targets(g, c, 'acts-on').map(idOf))
-        ),
+        aggregates: aggregatesWritten(g, targets(g, policy, 'invokes')),
       }))
       .filter(x => x.aggregates.size > 1)
       .map(x =>
