@@ -128,7 +128,7 @@ export interface Exploration {
 }
 
 /** Queued deliveries per policy are counted up to this; enough to interleave two. */
-const MAX_PENDING = 2;
+export const MAX_PENDING = 2;
 export const pendingField = (policy: string) => 'pending ' + policy;
 export const deliverCommand = (policy: string) => 'deliver ' + policy;
 

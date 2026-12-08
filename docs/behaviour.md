@@ -121,7 +121,7 @@ Two more rules then apply:
 | `reaction-refused` | an order of events in which the policy's command is refused, e.g. the customer cancels before the payment is captured: the money is taken and nobody is told |
 | `idempotency-broken` | a policy declared `idempotent` whose second delivery changes the state again |
 
-`quint` does not export policies yet; `check` covers them.
+`quint` exports policies too (see [Checking it again with Quint](#checking-it-again-with-quint)).
 
 ## Choosing the ranges
 
@@ -139,9 +139,6 @@ It proves the model. Whether the code does what the model says is the job of
 transition as a path a test can replay against the real code
 (see [Replaying traces](#replaying-traces)).
 
-Policies across aggregates (redelivery, interleaving of two aggregates) are not
-part of the check yet.
-
 ## Checking it again with Quint
 
 eventgraph's own checker is small and fast, which is what an agent's loop needs.
@@ -157,6 +154,13 @@ npx @informalsystems/quint verify workout_session.qnt --invariant=allInvariants 
 Every field becomes a variable, every emits branch one action (enabled when no
 refusal holds, its own condition holds and no earlier branch's does), and
 `allInvariants` joins the invariants with "every field stays in its range".
+Policies follow the explorer: a `same_transaction` policy runs inside the
+action that sets it off, one action per way the step can go (its command's
+branches, or its refusal, which leaves the state as it was); any other gets a
+counter variable for its queue (up to two) and `deliver` actions guarded by
+it. A `stay` action lets an ended lifecycle stand still instead of
+deadlocking Apalache. Quint checks the invariants; `reaction-refused` and `idempotency-broken`
+are about steps, not states, and stay with `check`.
 On the Formox workout session, Apalache finds no violation in any run of up to
 15 steps; on the first draft (the missing discard branch) it returns the same
 four-step counterexample as `check`.

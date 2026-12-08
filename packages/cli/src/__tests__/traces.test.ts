@@ -53,11 +53,13 @@ describe('aggregates linked by policies', () => {
     }
   });
 
-  it('says plainly that quint does not export policies yet', () => {
-    const { stdout, status } = tryCli('quint order', { cwd: root });
-    expect(status).toBe(1);
-    expect(stdout).toContain('Error: policies are not exported to Quint yet');
-    expect(stdout).not.toMatch(/at .*\.js:\d+/);
+  it('exports the joint module with its queues for either aggregate', () => {
+    for (const aggregate of ['order', 'payment']) {
+      const { stdout, status } = tryCli('quint ' + aggregate, { cwd: root });
+      expect(status, aggregate).toBe(0);
+      expect(stdout).toContain('  var pendingChargeOnOrder: int');
+      expect(stdout).toContain('    deliverChargeOnOrder,');
+    }
   });
 });
 
