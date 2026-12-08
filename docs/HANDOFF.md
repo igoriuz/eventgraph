@@ -60,7 +60,11 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     (Igor ok 2026-12-08): concept `docs/concept-modelling-gaps.md`, six
     all six decided 2026-12-08 ("1-6 ja"); all six built
     2026-12-08 (unreleased; `slice` JSON/MCP: `aggregate` became
-    `aggregates`). Released in 0.10.0; Evemly session told to drop its workarounds.
+    `aggregates`). Released in 0.10.0. The Evemly session had ended, so nobody there
+    knows yet: its next session should move to 0.10 and drop the workarounds
+    (fake sign commands, per-aggregate purge events, scheduler stand-ins) and
+    decide on job-spans-aggregates for retention.start-purge and
+    payments.handle-stripe-event.
 
 - **Docs overhaul (2026-12-07), agreed order: README + docs → examples → code
   audit.** Steps 1 and 2 are merged: the README is down from 678 to ~130 lines
