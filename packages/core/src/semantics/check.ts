@@ -13,12 +13,20 @@ export interface SemanticsSpec {
     rejects?: Record<string, string>;
     /** Outcomes, the first branch whose condition holds (none = always). */
     emits: Array<{ when?: string; events: string[] }>;
+    /** Only a policy issues it; nobody can try it directly. */
+    byPolicyOnly?: boolean;
   }>;
   /** Event → field → new value, computed from the state before the event. */
   events: Record<string, Record<string, string>>;
   invariants?: Record<string, string>;
   /** Events that end the lifecycle; from every reachable state one must stay reachable. */
   ends?: string[];
+  /**
+   * Reactions: when `on` is emitted, `invoke` runs. A sync policy runs inside
+   * the same step (same_transaction); any other waits in a queue and is
+   * delivered later, interleaved with everything else, once per emission.
+   */
+  policies?: Array<{ name: string; on: string; invoke: string; sync?: boolean; idempotent?: boolean }>;
 }
 
 export interface Step {
@@ -35,7 +43,11 @@ export type SemanticsFinding =
   | { kind: 'unreachable-rejection'; command: string; code: string }
   | { kind: 'trap'; trace: Step[] }
   /** The command passed its refusals but none of its emits branches applies. */
-  | { kind: 'no-branch'; command: string; trace: Step[] };
+  | { kind: 'no-branch'; command: string; trace: Step[] }
+  /** A policy's command was refused: the reaction did not happen, and nobody is told. */
+  | { kind: 'policy-refused'; policy: string; code: string; trace: Step[] }
+  /** A policy declared idempotent changes the state again when its delivery repeats. */
+  | { kind: 'not-idempotent'; policy: string; trace: Step[] };
 
 export interface SemanticsReport {
   states: number;
@@ -44,10 +56,11 @@ export interface SemanticsReport {
 }
 
 export interface Compiled {
-  commands: Array<{ name: string; rejects: Array<[string, Expr]>; emits: Array<{ when?: Expr; events: string[] }> }>;
+  commands: Array<{ name: string; rejects: Array<[string, Expr]>; emits: Array<{ when?: Expr; events: string[] }>; byPolicyOnly: boolean }>;
   events: Map<string, Array<[string, Expr]>>;
   invariants: Array<[string, Expr]>;
   inDomain: (field: string, value: unknown) => boolean;
+  policies: NonNullable<SemanticsSpec['policies']>;
 }
 
 function compile(spec: SemanticsSpec): Compiled {
@@ -76,6 +89,7 @@ function compile(spec: SemanticsSpec): Compiled {
   ]));
   const commands = Object.entries(spec.commands).map(([name, command]) => ({
     name,
+    byPolicyOnly: command.byPolicyOnly === true,
     rejects: Object.entries(command.rejects ?? {}).map(([code, source]): [string, Expr] => [code, parseExpr(String(source))]),
     emits: command.emits.map(branch => {
       for (const event of branch.events) {
@@ -85,17 +99,22 @@ function compile(spec: SemanticsSpec): Compiled {
     }),
   }));
   const invariants = Object.entries(spec.invariants ?? {}).map(([name, source]): [string, Expr] => [name, parseExpr(String(source))]);
-  return { commands, events, invariants, inDomain: (field, value) => domains.get(field)!(value) };
+  const policies = spec.policies ?? [];
+  for (const p of policies) {
+    if (!events.has(p.on)) throw new Error(`policy "${p.name}" reacts to "${p.on}", which has no effects entry`);
+    if (!commands.some(c => c.name === p.invoke)) throw new Error(`policy "${p.name}" invokes "${p.invoke}", which is not a command here`);
+  }
+  return { commands, events, invariants, policies, inDomain: (field, value) => domains.get(field)!(value) };
 }
 
 const keyOf = (state: State) => JSON.stringify(state);
 
-/** What one command does in one state. */
+/** What one command, or one delivery of a queued policy, does in one state. */
 export type Outcome =
   | { kind: 'refused'; code: string }
   | { kind: 'no-branch' }
   | { kind: 'out-of-domain'; events: string[]; field: string; value: unknown; event: string }
-  | { kind: 'done'; events: string[]; to: string };
+  | { kind: 'done'; events: string[]; to: string; refusedPolicies: Array<{ policy: string; code: string }>; invoked?: string[] };
 
 export interface Exploration {
   initial: string;
@@ -103,16 +122,24 @@ export interface Exploration {
   states: Map<string, State>;
   /** How each state was first reached; null for the initial one. */
   parent: Map<string, { from: string; command: string; events: string[] } | null>;
-  /** Every command tried in every reachable state. */
+  /** Every command tried in every reachable state; deliveries are named "deliver <policy>". */
   outcomes: Array<{ from: string; command: string; outcome: Outcome }>;
+  /** Idempotent policies whose repeated delivery changed the state, with where. */
+  repeats: Array<{ policy: string; from: string; to: string }>;
   model: Compiled;
 }
 
+/** Queued deliveries per policy are counted up to this; enough to interleave two. */
+const MAX_PENDING = 2;
+export const pendingField = (policy: string) => 'pending ' + policy;
+export const deliverCommand = (policy: string) => 'deliver ' + policy;
+const withoutQueues = (state: State) => JSON.stringify(Object.entries(state).filter(([k]) => !k.startsWith('pending ')));
+
 /**
- * Tries every command in every state reachable from the initial one, breadth
- * first, so each recorded path is a shortest one. Bounded by the domains: the
- * state space is finite by construction, and maxStates guards against a large
- * product.
+ * Tries every command and every queued delivery in every state reachable from
+ * the initial one, breadth first, so each recorded path is a shortest one.
+ * Bounded by the domains and the queue bound: the state space is finite by
+ * construction, and maxStates guards against a large product.
  */
 export function explore(spec: SemanticsSpec, options: { maxStates?: number } = {}): Exploration {
   const model = compile(spec);
@@ -121,36 +148,63 @@ export function explore(spec: SemanticsSpec, options: { maxStates?: number } = {
     if (!(field in spec.initial)) throw new Error(`initial has no value for "${field}"`);
     if (!model.inDomain(field, spec.initial[field])) throw new Error(`initial "${field}" is outside its domain`);
   }
+  const start: State = { ...spec.initial };
+  for (const p of model.policies) if (!p.sync) start[pendingField(p.name)] = 0;
 
-  const initial = keyOf(spec.initial);
-  const states = new Map<string, State>([[initial, spec.initial]]);
+  const initial = keyOf(start);
+  const states = new Map<string, State>([[initial, start]]);
   const parent: Exploration['parent'] = new Map([[initial, null]]);
   const outcomes: Exploration['outcomes'] = [];
+  const repeats: Exploration['repeats'] = [];
   const queue = [initial];
+  const record = (from: string, command: string, outcome: Outcome) => {
+    outcomes.push({ from, command, outcome });
+    if (outcome.kind !== 'done' || states.has(outcome.to)) return;
+    if (states.size >= maxStates) throw new Error(`more than ${maxStates} states: narrow the domains`);
+    states.set(outcome.to, JSON.parse(outcome.to) as State);
+    parent.set(outcome.to, { from, command, events: outcome.events });
+    queue.push(outcome.to);
+  };
 
   while (queue.length > 0) {
     const from = queue.shift()!;
     const state = states.get(from)!;
-    for (const command of model.commands) {
-      const outcome = step(model, command, state);
-      outcomes.push({ from, command: command.name, outcome });
-      if (outcome.kind !== 'done' || states.has(outcome.to)) continue;
-      if (states.size >= maxStates) throw new Error(`more than ${maxStates} states: narrow the domains`);
-      states.set(outcome.to, JSON.parse(outcome.to) as State);
-      parent.set(outcome.to, { from, command: command.name, events: outcome.events });
-      queue.push(outcome.to);
+    for (const command of model.commands) if (!command.byPolicyOnly) record(from, command.name, run(model, command.name, state));
+    for (const p of model.policies) {
+      if (p.sync || (state[pendingField(p.name)] as number) === 0) continue;
+      const taken = { ...state, [pendingField(p.name)]: (state[pendingField(p.name)] as number) - 1 };
+      const outcome = deliver(model, p, taken);
+      record(from, deliverCommand(p.name), outcome);
+      if (p.idempotent && outcome.kind === 'done' && outcome.refusedPolicies.length === 0) {
+        const again = run(model, p.invoke, JSON.parse(outcome.to) as State);
+        if (again.kind === 'done' && withoutQueues(JSON.parse(again.to)) !== withoutQueues(JSON.parse(outcome.to))) {
+          repeats.push({ policy: p.name, from, to: outcome.to });
+        }
+      }
     }
   }
-  return { initial, states, parent, outcomes, model };
+  return { initial, states, parent, outcomes, repeats, model };
 }
 
-function step(model: Compiled, command: Compiled['commands'][number], state: State): Outcome {
+/** A queued policy's delivery: its command runs; a refusal still uses up the delivery. */
+function deliver(model: Compiled, policy: Compiled['policies'][number], state: State): Outcome {
+  const outcome = run(model, policy.invoke, state);
+  if (outcome.kind === 'refused') return { kind: 'done', events: [], to: keyOf(state), refusedPolicies: [{ policy: policy.name, code: outcome.code }] };
+  return outcome;
+}
+
+/** One command with everything it sets off in the same step: its events, then sync policies, depth first. */
+function run(model: Compiled, name: string, state: State, depth = 0): Outcome {
+  const command = model.commands.find(c => c.name === name)!;
   const refusal = command.rejects.find(([, condition]) => holds(condition, state));
   if (refusal) return { kind: 'refused', code: refusal[0] };
   const branch = command.emits.find(b => !b.when || holds(b.when, state));
   if (!branch) return { kind: 'no-branch' };
 
   let next: State = state;
+  const events: string[] = [];
+  const refusedPolicies: Array<{ policy: string; code: string }> = [];
+  const invoked: string[] = [];
   for (const event of branch.events) {
     const after: State = { ...next };
     for (const [field, effect] of model.events.get(event)!) {
@@ -159,8 +213,25 @@ function step(model: Compiled, command: Compiled['commands'][number], state: Sta
       after[field] = value as number | string;
     }
     next = after;
+    events.push(event);
+    for (const p of model.policies.filter(p => p.on === event)) {
+      if (!p.sync) {
+        const field = pendingField(p.name);
+        next = { ...next, [field]: Math.min(MAX_PENDING, (next[field] as number) + 1) };
+        continue;
+      }
+      if (depth > 8) throw new Error(`policy "${p.name}" sets itself off without end`);
+      const inner = run(model, p.invoke, next, depth + 1);
+      if (inner.kind === 'refused') refusedPolicies.push({ policy: p.name, code: inner.code });
+      else if (inner.kind === 'done') {
+        next = JSON.parse(inner.to) as State;
+        events.push(...inner.events);
+        refusedPolicies.push(...inner.refusedPolicies);
+        invoked.push(p.invoke, ...(inner.invoked ?? []));
+      } else return inner;
+    }
   }
-  return { kind: 'done', events: branch.events, to: keyOf(next) };
+  return { kind: 'done', events, to: keyOf(next), refusedPolicies, invoked };
 }
 
 /** The shortest sequence of steps from the initial state to a reachable one. */
@@ -180,6 +251,7 @@ export function checkSemantics(spec: SemanticsSpec, options: { maxStates?: numbe
     ...outOfDomain(run),
     ...unusedPaths(run),
     ...(spec.ends?.length ? traps(run, new Set(spec.ends)) : []),
+    ...policyFindings(run),
   ];
   const transitions = run.outcomes.filter(o => o.outcome.kind === 'done').length;
   return { states: run.states.size, transitions, findings };
@@ -213,13 +285,18 @@ function outOfDomain(run: Exploration): SemanticsFinding[] {
 /** Commands that never succeed or fall through every branch, refusals never given, events never emitted. */
 function unusedPaths(run: Exploration): SemanticsFinding[] {
   const findings: SemanticsFinding[] = [];
+  const deliveries = new Map(run.model.policies.map(p => [deliverCommand(p.name), p]));
+  const refusedVia = run.outcomes.flatMap(o => (o.outcome.kind === 'done' ? o.outcome.refusedPolicies : []));
   for (const command of run.model.commands) {
-    const mine = run.outcomes.filter(o => o.command === command.name);
+    const viaPolicy = (o: Exploration['outcomes'][number]) => deliveries.get(o.command)?.invoke === command.name;
+    const inSameStep = (o: Exploration['outcomes'][number]) => o.outcome.kind === 'done' && (o.outcome.invoked ?? []).includes(command.name);
+    const mine = run.outcomes.filter(o => o.command === command.name || inSameStep(o) || (viaPolicy(o) && o.outcome.kind === 'done' && o.outcome.refusedPolicies.length === 0));
     const stuck = mine.find(o => o.outcome.kind === 'no-branch');
     if (stuck) findings.push({ kind: 'no-branch', command: command.name, trace: pathTo(run, stuck.from) });
     if (!mine.some(isDone)) findings.push({ kind: 'dead-command', command: command.name });
     for (const [code] of command.rejects) {
-      if (!mine.some(o => o.outcome.kind === 'refused' && o.outcome.code === code)) {
+      const viaRefusal = refusedVia.some(r => r.code === code && run.model.policies.find(p => p.name === r.policy)?.invoke === command.name);
+      if (!viaRefusal && !mine.some(o => o.outcome.kind === 'refused' && o.outcome.code === code)) {
         findings.push({ kind: 'unreachable-rejection', command: command.name, code });
       }
     }
@@ -234,7 +311,14 @@ function unusedPaths(run: Exploration): SemanticsFinding[] {
 /** A reachable state from which no path still emits a lifecycle end; the first one found. */
 function traps(run: Exploration, ends: Set<string>): SemanticsFinding[] {
   const done = run.outcomes.filter(isDone);
-  const canEnd = new Set(done.filter(o => o.outcome.events.some(e => ends.has(e))).map(o => o.from));
+  // A state that looks as if an end just happened (applying the end's effects
+  // changes nothing) has ended: it cannot be stuck on the way to one.
+  const hasEnded = (state: State) =>
+    [...ends].some(e => (run.model.events.get(e) ?? []).length > 0 && run.model.events.get(e)!.every(([field, effect]) => evaluate(effect, state) === state[field]));
+  const canEnd = new Set([
+    ...done.filter(o => o.outcome.events.some(e => ends.has(e))).map(o => o.from),
+    ...[...run.states].filter(([, state]) => hasEnded(state)).map(([key]) => key),
+  ]);
   for (let grew = true; grew; ) {
     grew = false;
     for (const o of done) {
@@ -246,4 +330,23 @@ function traps(run: Exploration, ends: Set<string>): SemanticsFinding[] {
   }
   const trapped = [...run.states.keys()].find(k => !canEnd.has(k));
   return trapped === undefined ? [] : [{ kind: 'trap', trace: pathTo(run, trapped) }];
+}
+
+/** Refused reactions and idempotency claims that do not hold; the first place each happens. */
+function policyFindings(run: Exploration): SemanticsFinding[] {
+  const findings: SemanticsFinding[] = [];
+  const seen = new Set<string>();
+  for (const { from, command, outcome } of run.outcomes) {
+    if (outcome.kind !== 'done') continue;
+    for (const { policy, code } of outcome.refusedPolicies) {
+      if (seen.has(policy + ' ' + code)) continue;
+      seen.add(policy + ' ' + code);
+      findings.push({ kind: 'policy-refused', policy, code, trace: [...pathTo(run, from), { command, events: outcome.events, state: JSON.parse(outcome.to) as State }] });
+    }
+  }
+  for (const policy of new Set(run.repeats.map(r => r.policy))) {
+    const first = run.repeats.find(r => r.policy === policy)!;
+    findings.push({ kind: 'not-idempotent', policy, trace: [...pathTo(run, first.from), { command: deliverCommand(policy), events: [], state: JSON.parse(first.to) as State }] });
+  }
+  return findings;
 }

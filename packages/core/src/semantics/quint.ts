@@ -1,5 +1,5 @@
 import type { SemanticsSpec } from './check.js';
-import { parseExpr, type Expr } from './expr.js';
+import { parseExpr, substitute, type Expr } from './expr.js';
 
 /**
  * Writes an aggregate's behaviour as a Quint module, so an established checker
@@ -24,17 +24,6 @@ export function quintName(id: string): string {
   return RESERVED.has(safe) ? safe + '_' : safe;
 }
 
-function substitute(expr: Expr, env: Map<string, Expr>): Expr {
-  switch (expr.kind) {
-    case 'num': return expr;
-    case 'name': return env.get(expr.name) ?? expr;
-    case 'list': return { ...expr, items: expr.items.map(e => substitute(e, env)) };
-    case 'not': return { ...expr, operand: substitute(expr.operand, env) };
-    case 'if': return { ...expr, cond: substitute(expr.cond, env), then: substitute(expr.then, env), else: substitute(expr.else, env) };
-    case 'binary': return { ...expr, left: substitute(expr.left, env), right: substitute(expr.right, env) };
-  }
-}
-
 function printer(fields: Set<string>) {
   const print = (expr: Expr): string => {
     switch (expr.kind) {
@@ -54,6 +43,7 @@ function printer(fields: Set<string>) {
 }
 
 export function renderQuint(spec: SemanticsSpec, moduleName: string): string {
+  if (spec.policies?.length) throw new Error('policies are not exported to Quint yet; eventgraph check covers them');
   const fields = Object.keys(spec.state);
   const print = printer(new Set(fields));
   const domain = (field: string, value: string) => {

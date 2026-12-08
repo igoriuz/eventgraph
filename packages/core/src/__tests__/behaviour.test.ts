@@ -11,7 +11,7 @@ import type { PresetDefinition } from '../schema.js';
 const PRESET: PresetDefinition = {
   name: 'test', nodeTypes: [], edgeTypes: [], edgeRules: [],
   rules: ['behaviour-incomplete', 'invariant-can-break', 'state-out-of-range', 'lifecycle-trap',
-    'command-never-succeeds', 'refusal-never-happens', 'event-never-happens'],
+    'command-never-succeeds', 'refusal-never-happens', 'event-never-happens', 'reaction-refused', 'idempotency-broken'],
 };
 
 type Raw = { context: string; nodes: Record<string, Record<string, unknown>>; edges: Record<string, Record<string, string[]>> };
@@ -32,6 +32,49 @@ describe('rejectionCodes', () => {
     expect(rejectionCodes(node(['A', 'B']))).toEqual(['A', 'B']);
     expect(rejectionCodes(node({ A: 'phase == open', B: 'true' }))).toEqual(['A', 'B']);
     expect(rejectionCodes(node(undefined))).toEqual([]);
+  });
+});
+
+describe('behaviour across aggregates linked by policies', () => {
+  const shop = (): Raw => parse(readFileSync(join(import.meta.dirname, 'fixtures/shop-policies.model.yaml'), 'utf-8'));
+
+  it('finds the reaction that is refused when the customer cancels before the payment is captured', () => {
+    const findings = check(shop());
+    const refused = findings.find(f => f.rule === 'reaction-refused' && f.node === 'shop.mark-paid-on-capture');
+    expect(refused?.message).toContain('NOT_PLACED');
+    expect(refused?.trace).toEqual([
+      'place-order → order-placed',
+      'cancel-order → order-cancelled',
+      'deliver charge-on-order → payment-requested',
+      'capture-payment → payment-captured',
+      'deliver mark-paid-on-capture → no event',
+    ]);
+    expect(findings.filter(f => f.rule === 'invariant-can-break')).toEqual([]);
+  });
+
+  it('checks an invariant that reads the other aggregate', () => {
+    const raw = shop();
+    raw.nodes['ship-order']!.rejects = { NOT_PAID: 'status == none' };
+    const [broken] = check(raw).filter(f => f.rule === 'invariant-can-break');
+    expect(broken).toMatchObject({ node: 'shop.shipped-is-paid' });
+    expect(broken!.message).toContain('order__status=shipped');
+  });
+
+  it('runs a same_transaction policy inside the step that sets it off', () => {
+    const raw = shop();
+    raw.nodes['charge-on-order']!.same_transaction = 'charged in the order write';
+    const findings = check(raw);
+    const refused = findings.find(f => f.node === 'shop.mark-paid-on-capture');
+    expect(refused?.trace?.[0]).toBe('place-order → order-placed, payment-requested');
+  });
+
+  it('reports a policy declared idempotent whose repeat changes the state', () => {
+    const raw = shop();
+    raw.nodes['payment']!.state = { pstatus: ['none', 'pending', 'captured', 'failed'], attempts: '0..3' };
+    raw.nodes['payment']!.initial = { pstatus: 'none', attempts: 0 };
+    raw.nodes['charge']!.rejects = { ALREADY_CHARGED: 'pstatus == captured' };
+    raw.nodes['payment-requested']!.effect = { pstatus: 'pending', attempts: 'if attempts == 3 then 3 else attempts + 1' };
+    expect(hits(raw)).toContain('idempotency-broken shop.charge-on-order');
   });
 });
 

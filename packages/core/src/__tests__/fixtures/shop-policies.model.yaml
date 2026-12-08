@@ -1,0 +1,83 @@
+# Two aggregates linked by policies: an order and its payment.
+context: shop
+nodes:
+  customer: { type: actor }
+  psp: { type: actor, label: Payment provider }
+  order:
+    type: aggregate
+    state: { status: [none, placed, paid, shipped, cancelled] }
+    initial: { status: none }
+  payment:
+    type: aggregate
+    state: { pstatus: [none, pending, captured, failed] }
+    initial: { pstatus: none }
+  shipped-is-paid: { type: invariant, holds: status == shipped implies pstatus == captured }
+  place-order:
+    type: command
+    rejects: { ALREADY_PLACED: status != none }
+  cancel-order:
+    type: command
+    rejects: { NOT_OPEN: status != placed }
+  ship-order:
+    type: command
+    rejects: { NOT_PAID: status != paid }
+  mark-paid:
+    type: command
+    rejects: { NOT_PLACED: status != placed }
+  charge:
+    type: command
+    rejects: { ALREADY_CHARGED: pstatus != none }
+  capture-payment:
+    type: command
+    rejects: { NOT_PENDING: pstatus != pending }
+  decline-payment:
+    type: command
+    rejects: { NOT_PENDING: pstatus != pending }
+  order-placed: { type: event, effect: { status: placed } }
+  order-cancelled: { type: event, ends_lifecycle: true, effect: { status: cancelled } }
+  order-shipped: { type: event, ends_lifecycle: true, effect: { status: shipped } }
+  order-paid: { type: event, effect: { status: paid } }
+  payment-requested: { type: event, effect: { pstatus: pending } }
+  payment-captured: { type: event, ends_lifecycle: true, effect: { pstatus: captured } }
+  payment-failed: { type: event, ends_lifecycle: true, effect: { pstatus: failed } }
+  charge-on-order: { type: policy, idempotent: true }
+  mark-paid-on-capture: { type: policy, idempotent: true }
+  cancel-on-failure: { type: policy, idempotent: true }
+edges:
+  issues:
+    customer: [place-order, cancel-order]
+    psp: [capture-payment, decline-payment]
+  acts-on:
+    place-order: [order]
+    cancel-order: [order]
+    ship-order: [order]
+    mark-paid: [order]
+    charge: [payment]
+    capture-payment: [payment]
+    decline-payment: [payment]
+  produces:
+    place-order: [order-placed]
+    cancel-order: [order-cancelled]
+    ship-order: [order-shipped]
+    mark-paid: [order-paid]
+    charge: [payment-requested]
+    capture-payment: [payment-captured]
+    decline-payment: [payment-failed]
+  belongs-to:
+    order-placed: [order]
+    order-cancelled: [order]
+    order-shipped: [order]
+    order-paid: [order]
+    payment-requested: [payment]
+    payment-captured: [payment]
+    payment-failed: [payment]
+  guards:
+    shipped-is-paid: [order]
+  triggers:
+    order-placed: [charge-on-order]
+    payment-captured: [mark-paid-on-capture]
+    payment-failed: [cancel-on-failure]
+  invokes:
+    charge-on-order: [charge]
+    mark-paid-on-capture: [mark-paid]
+    cancel-on-failure: [cancel-order]
