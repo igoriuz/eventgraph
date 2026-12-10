@@ -1,5 +1,8 @@
 <h1>
-  <img src="site/public/mark.svg" width="36" height="36" alt="" align="absmiddle" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="site/public/mark-dark.svg" />
+    <img src="site/public/mark.svg" width="36" height="36" alt="" align="absmiddle" />
+  </picture>
   eventgraph
 </h1>
 
