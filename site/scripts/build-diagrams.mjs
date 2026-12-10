@@ -1,22 +1,37 @@
 // Draws the explanatory diagrams in site/public/diagrams/ (used by the README
 // and the landing page). Run: node site/scripts/build-diagrams.mjs
-// Colours are the viewer's node colours (packages/viewer/src/templates/styles.css).
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Node colours come from the viewer (packages/viewer/src/templates/styles.css).
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'diagrams');
 
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+/** The viewer paints node types with these; a diagram must not drift from it. */
+function nodeColours() {
+  const css = readFileSync(join(here, '..', '..', 'packages', 'viewer', 'src', 'templates', 'styles.css'), 'utf8');
+  const types = ['actor', 'screen', 'read-model', 'command', 'event', 'policy', 'aggregate', 'service'];
+  return Object.fromEntries(types.map(t => {
+    const m = new RegExp('--' + t + ':\\s*(#[0-9a-fA-F]{6})').exec(css);
+    if (!m) throw new Error('viewer styles.css has no --' + t + ' colour');
+    return [t, m[1]];
+  }));
+}
+
+const node = nodeColours();
 const C = {
-  actor: '#475467', screen: '#7c3aed', 'read-model': '#0e9f6e', command: '#2563eb',
-  event: '#e8820c', policy: '#db2777', aggregate: '#0891b2', service: '#64748b',
-  notification: '#7c3aed',
+  ...node,
+  notification: node.screen,
   ink: '#14161d', soft: '#565d70', faint: '#8a90a0', rule: '#d5d8e1', ruleStrong: '#b9bec9',
   bg: '#f8f9fb', wall: '#eceef3', error: '#b8322a', proven: '#0e9f6e', bounded: '#0891b2',
   held: '#a16207', accent: '#945704',
 };
-const MONO = "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace";
-const SANS = "'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
+// System fonts only: an SVG shown through <img> cannot load web fonts.
+const MONO = "ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace";
+const SANS = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif";
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -51,6 +66,42 @@ function rect(x, y, w, h, { fill = '#fff', stroke = C.rule, width = 1, rx = 6, d
     '" stroke-width="' + width + '"' + (dashed ? ' stroke-dasharray="5 4"' : '') + (opacity ? ' opacity="' + opacity + '"' : '') + '/>';
 }
 
+function line(x1, y1, x2, y2, { color = C.rule, width = 1 } = {}) {
+  return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="' + width + '"/>';
+}
+function circle(cx, cy, r, { fill = '#fff', stroke, width = 1.5 } = {}) {
+  return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '"' + (stroke ? ' stroke="' + stroke + '" stroke-width="' + width + '"' : '') + '/>';
+}
+
+/**
+ * Edges are drawn between boxes, never typed as pixels: a box is { x, y, w, h },
+ * a side is l, r, t or b, and `at` shifts the point along that side. An arrow
+ * stops 2px short of the box it enters.
+ */
+function point(box, side, at = 0) {
+  if (side === 'l') return [box.x, box.y + box.h / 2 + at];
+  if (side === 'r') return [box.x + box.w, box.y + box.h / 2 + at];
+  if (side === 't') return [box.x + box.w / 2 + at, box.y];
+  return [box.x + box.w / 2 + at, box.y + box.h];
+}
+function edge(from, to, { exit, enter, exitAt = 0, enterAt = 0, curve = false, ...style }) {
+  const [x1, y1] = point(from, exit, exitAt);
+  let [x2, y2] = point(to, enter, enterAt);
+  if (enter === 'l') x2 -= 2; else if (enter === 'r') x2 += 2; else if (enter === 't') y2 -= 2; else y2 += 2;
+  let d;
+  if (curve) {
+    const dx = (x2 - x1) * 0.4;
+    d = 'M' + x1 + ' ' + y1 + ' C ' + (x1 + dx) + ' ' + y1 + ', ' + (x2 - dx) + ' ' + y2 + ', ' + x2 + ' ' + y2;
+  } else if (x1 === x2 || y1 === y2) {
+    d = 'M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2;
+  } else if (exit === 't' || exit === 'b') {
+    d = 'M' + x1 + ' ' + y1 + ' V' + y2 + ' H' + x2;
+  } else {
+    d = 'M' + x1 + ' ' + y1 + ' H' + x2 + ' V' + y2;
+  }
+  return path(d, style);
+}
+
 /** A sticky in event-modelling style: the type small on top, the id below. */
 function sticky(cx, cy, type, label, { missing = false, w = 112, h = 46 } = {}) {
   const color = missing ? C.error : C[type];
@@ -76,33 +127,41 @@ function flow() {
   b += lanes.map(([y], i) => rect(24, y, W - 48, 105, { fill: i % 2 ? '#ffffff' : C.wall, stroke: 'none', rx: 4, opacity: i % 2 ? 0.7 : 0.55 })).join('');
   // Lane labels go on top of the edges, on a patch of their lane's colour.
   const laneLabels = lanes.map(([y, l], i) =>
-    rect(32, y + 5, l.length * 6.6 + 8, 15, { fill: i % 2 ? '#fcfcfd' : '#f0f1f5', stroke: 'none', rx: 2 }) +
+    rect(32, y + 5, l.length * 6.8 + 10, 15, { fill: i % 2 ? '#fcfcfd' : '#f0f1f5', stroke: 'none', rx: 2 }) +
     text(36, y + 16, l, { size: 10, color: C.faint, font: MONO, spacing: '0.06em' })).join('');
   const lbl = (x, y, s, o = {}) => text(x, y, s, { size: 10.5, color: C.soft, font: MONO, ...o });
-  // edges
-  b += path('M140 ' + A + ' H170') + lbl(156, A + 15, 'sees', { anchor: 'middle' });
-  b += path('M228 ' + (A + 23) + ' V' + (B - 25)) + lbl(235, A + 46, 'offers');
-  b += path('M228 ' + (B + 23) + ' V' + Cc + ' H306') + lbl(235, B + 50, 'produces');
-  b += path('M364 ' + (Cc - 23) + ' V' + B + ' H442') + lbl(368, B - 7, 'projects-to');
-  b += path('M420 ' + (Cc + 8) + ' H636 V' + (B + 25)) + lbl(480, Cc + 2, 'triggers');
-  b += path('M692 ' + B + ' H714') + lbl(704, B - 30, 'invokes', { anchor: 'middle' });
-  b += path('M772 ' + (B - 23) + ' V' + A + ' H850') + lbl(779, A + 50, 'calls');
-  b += path('M828 ' + B + ' H908 V' + (Cc - 25)) + lbl(836, B - 7, 'produces');
-  b += path('M500 ' + (B - 23) + ' V' + (A + 25), { color: C.error, dashed: true, marker: 'arrow-red' }) + lbl(507, A + 46, 'reads?', { color: C.error });
-  b += path('M772 ' + (B + 23) + ' V' + (Cc - 25), { color: C.error, dashed: true, marker: 'arrow-red' }) + lbl(779, B + 50, 'produces?', { color: C.error });
+  const at = (cx, cy) => ({ x: cx - 56, y: cy - 23, w: 112, h: 46 });
+  const N = {
+    customer: [at(col[0], A), 'actor'],
+    checkout: [at(col[1], A), 'screen'],
+    'place-order': [at(col[1], B), 'command'],
+    'order-placed': [at(col[2], Cc), 'event'],
+    'order-summary': [at(col[3], B), 'read-model'],
+    'no-screen': [at(col[3], A), 'screen', 'a screen'],
+    'reserve-stock': [at(col[4], B), 'policy'],
+    reserve: [at(col[5], B), 'command'],
+    'warehouse-api': [at(col[6], A), 'service'],
+    'stock-reserved': [at(col[6], Cc), 'event'],
+    'no-failure': [at(col[5], Cc), 'event', 'a failure'],
+  };
+  const box = id => N[id][0];
+  const gap = { color: C.error, dashed: true, marker: 'arrow-red' };
+  // edges, with their labels beside them
+  b += edge(box('customer'), box('checkout'), { exit: 'r', enter: 'l' }) + lbl(156, A + 15, 'sees', { anchor: 'middle' });
+  b += edge(box('checkout'), box('place-order'), { exit: 'b', enter: 't' }) + lbl(235, A + 46, 'offers');
+  b += edge(box('place-order'), box('order-placed'), { exit: 'b', enter: 'l' }) + lbl(235, B + 50, 'produces');
+  b += edge(box('order-placed'), box('order-summary'), { exit: 't', enter: 'l' }) + lbl(368, B - 7, 'projects-to');
+  b += edge(box('order-placed'), box('reserve-stock'), { exit: 'r', enter: 'b' }) + lbl(480, Cc - 6, 'triggers');
+  b += edge(box('reserve-stock'), box('reserve'), { exit: 'r', enter: 'l' }) + lbl(704, B - 30, 'invokes', { anchor: 'middle' });
+  b += edge(box('reserve'), box('warehouse-api'), { exit: 't', enter: 'l' }) + lbl(779, A + 50, 'calls');
+  b += edge(box('reserve'), box('stock-reserved'), { exit: 'r', enter: 't' }) + lbl(836, B - 7, 'produces');
+  b += edge(box('order-summary'), box('no-screen'), { exit: 't', enter: 'b', ...gap }) + lbl(507, A + 46, 'reads?', { color: C.error });
+  b += edge(box('reserve'), box('no-failure'), { exit: 'b', enter: 't', ...gap }) + lbl(779, B + 50, 'produces?', { color: C.error });
   b += laneLabels;
   // nodes
-  b += sticky(col[0], A, 'actor', 'customer');
-  b += sticky(col[1], A, 'screen', 'checkout');
-  b += sticky(col[1], B, 'command', 'place-order');
-  b += sticky(col[2], Cc, 'event', 'order-placed');
-  b += sticky(col[3], B, 'read-model', 'order-summary');
-  b += sticky(col[3], A, 'screen', 'a screen', { missing: true });
-  b += sticky(col[4], B, 'policy', 'reserve-stock');
-  b += sticky(col[5], B, 'command', 'reserve');
-  b += sticky(col[6], A, 'service', 'warehouse-api');
-  b += sticky(col[6], Cc, 'event', 'stock-reserved');
-  b += sticky(col[5], Cc, 'event', 'a failure', { missing: true });
+  for (const [id, [bx, type, missingLabel]] of Object.entries(N)) {
+    b += sticky(bx.x + bx.w / 2, bx.y + bx.h / 2, type, missingLabel ?? id, { missing: !!missingLabel });
+  }
   // findings
   const fy = 440;
   b += text(32, fy, '✗', { size: 13, color: C.error, weight: 600 }) +
@@ -137,7 +196,7 @@ function overview() {
     b += text(x + 14, y + 26, n, { size: 13, color: C.accent, font: MONO, weight: 600 });
     b += text(x + 32, y + 26, name, { size: 16, weight: 600, color: last ? C.soft : C.ink });
     b += text(x + 14, y + 48, tag, { size: 12.5, color: C.soft });
-    b += '<line x1="' + (x + 14) + '" y1="' + (y + 60) + '" x2="' + (x + cw - 14) + '" y2="' + (y + 60) + '" stroke="' + C.rule + '"/>';
+    b += line(x + 14, y + 60, x + cw - 14, y + 60);
     b += lines(x + 14, y + 82, body, { size: 12.5, color: last ? C.soft : C.ink });
     if (cmd) b += text(x + 14, y + ch - 16, cmd, { size: 11.5, color: C.accent, font: MONO });
     if (i < 4) b += path('M' + (x + cw + 3) + ' ' + (y + ch / 2) + ' H' + (x + cw + gap - 3), { color: C.soft });
@@ -168,8 +227,8 @@ function verification() {
   rows.forEach(([badge, color, name, cmd, body], i) => {
     const h = i === 1 ? 118 : 100;
     b += rect(32, y, W - 64, h, { fill: '#fff', stroke: C.rule, rx: 8 });
-    b += '<rect x="32" y="' + y + '" width="5" height="' + h + '" fill="' + color + '"/>';
-    const bw = badge.length * 7 + 16;
+    b += rect(32, y, 5, h, { fill: color, stroke: 'none', rx: 0 });
+    const bw = badge.length * 7.4 + 18;
     b += rect(52, y + 16, bw, 20, { fill: color + '1a', stroke: color, rx: 10 });
     b += text(52 + bw / 2, y + 30, badge, { size: 11, color, font: MONO, anchor: 'middle', weight: 500 });
     b += text(52, y + 62, name, { size: 17, weight: 600 });
@@ -184,10 +243,9 @@ function verification() {
   const hot = new Set(['0-2', '2-4']);
   b += ed.map(([a, c]) => {
     const h = hot.has(a + '-' + c);
-    return '<line x1="' + pts[a][0] + '" y1="' + pts[a][1] + '" x2="' + pts[c][0] + '" y2="' + pts[c][1] + '" stroke="' + (h ? C.error : C.ruleStrong) + '" stroke-width="' + (h ? 2 : 1.2) + '"/>';
+    return line(pts[a][0], pts[a][1], pts[c][0], pts[c][1], { color: h ? C.error : C.ruleStrong, width: h ? 2 : 1.2 });
   }).join('');
-  b += pts.map(([x, yy], i) => '<circle cx="' + x + '" cy="' + yy + '" r="' + (i === 4 ? 7 : 5.5) + '" fill="' + (i === 4 ? C.error : i === 0 ? C.bounded : '#fff') +
-    '" stroke="' + (i === 4 || i === 2 ? C.error : C.bounded) + '" stroke-width="1.5"/>').join('');
+  b += pts.map(([x, yy], i) => circle(x, yy, i === 4 ? 7 : 5.5, { fill: i === 4 ? C.error : i === 0 ? C.bounded : '#fff', stroke: i === 4 || i === 2 ? C.error : C.bounded })).join('');
   b += text(956, sy + 46, 'shortest trace to a break', { size: 10.5, color: C.error, font: MONO, anchor: 'end' });
   b += lines(32, 474, ['Not covered by any of it: whether the model says what you meant. The viewer states every condition and effect in plain words for a person to check.'], { size: 13, color: C.soft });
   return svg(W, H, 'What is proven, and what is only held',
@@ -204,30 +262,29 @@ function map() {
   b += ctx(366, 92, 290, 176, 'context: payments');
   b += ctx(366, 284, 290, 124, 'context: warehouse');
   b += ctx(690, 92, 278, 176, 'context: notifications');
-  const chip = (x, y, type, label, hot) => {
-    const w = 190, h = 32;
-    return rect(x, y, w, h, { fill: hot ? '#fff7ed' : '#fff', stroke: hot ? C.event : C.rule, width: hot ? 2 : 1, rx: 6 }) +
-      '<circle cx="' + (x + 15) + '" cy="' + (y + h / 2) + '" r="5" fill="' + C[type] + '"/>' +
-      text(x + 28, y + 21, label, { size: 12, font: MONO, color: hot ? C.ink : C.soft });
+  const chip = ({ x, y, w, h }, type, label, hot) =>
+    rect(x, y, w, h, { fill: hot ? '#fff7ed' : '#fff', stroke: hot ? C.event : C.rule, width: hot ? 2 : 1, rx: 6 }) +
+    circle(x + 15, y + h / 2, 5, { fill: C[type] }) +
+    text(x + 28, y + 21, label, { size: 12, font: MONO, color: hot ? C.ink : C.soft });
+  // [x, y, type, highlighted by impact refund], one column per context
+  const nodes = {
+    checkout: [52, 124, 'screen', 0], 'place-order': [52, 176, 'command', 0], 'order-placed': [52, 228, 'event', 0],
+    'order-summary': [52, 280, 'read-model', 1], 'order-history': [52, 332, 'screen', 1],
+    charge: [386, 124, 'command', 0], refund: [386, 176, 'command', 1], refunded: [386, 228, 'event', 1],
+    'release-stock': [386, 316, 'policy', 1], restock: [386, 364, 'command', 1],
+    'notify-customer': [710, 124, 'policy', 1], 'send-mail': [710, 176, 'command', 1], 'mail-provider': [710, 228, 'service', 0],
   };
-  // orders (left column x 52)
-  const O = [[52, 124, 'screen', 'checkout', 0], [52, 176, 'command', 'place-order', 0], [52, 228, 'event', 'order-placed', 0],
-    [52, 280, 'read-model', 'order-summary', 1], [52, 332, 'screen', 'order-history', 1]];
-  const P = [[386, 124, 'command', 'charge', 0], [386, 176, 'command', 'refund', 1], [386, 228, 'event', 'refunded', 1]];
-  const Wh = [[386, 316, 'policy', 'release-stock', 1], [386, 364, 'command', 'restock', 1]];
-  const N = [[710, 124, 'policy', 'notify-customer', 1], [710, 176, 'command', 'send-mail', 1], [710, 228, 'service', 'mail-provider', 0]];
-  // faint edges inside orders
+  const box = id => ({ x: nodes[id][0], y: nodes[id][1], w: 190, h: 32 });
   const faint = { color: C.ruleStrong, marker: 'arrow-faint' };
-  b += path('M147 156 V174', faint) + path('M147 208 V226', faint) + path('M147 260 V278', faint);
   const hot = { color: C.event, marker: 'arrow-hot', width: 1.8 };
-  b += path('M481 208 V226', hot);                         // refund -> refunded
-  b += path('M386 244 C 330 244, 300 270, 244 292', hot);   // refunded -> order-summary
-  b += path('M147 312 V330', hot);                         // order-summary -> order-history (read by)
-  b += path('M560 260 V314', hot);                         // refunded -> release-stock
-  b += path('M481 348 V362', hot);                         // release-stock -> restock
-  b += path('M576 244 C 640 244, 640 140, 708 140', hot);   // refunded -> notify-customer
-  b += path('M805 156 V174', hot) + path('M805 208 V226', faint);
-  b += [...O, ...P, ...Wh, ...N].map(([x, y, t, l, h]) => chip(x, y, t, l, h)).join('');
+  const down = (a, c, style) => edge(box(a), box(c), { exit: 'b', enter: 't', ...style });
+  b += down('checkout', 'place-order', faint) + down('place-order', 'order-placed', faint) + down('order-placed', 'order-summary', faint);
+  b += down('refund', 'refunded', hot) + down('order-summary', 'order-history', hot) + down('release-stock', 'restock', hot);
+  b += down('notify-customer', 'send-mail', hot) + down('send-mail', 'mail-provider', faint);
+  b += edge(box('refunded'), box('order-summary'), { exit: 'l', enter: 'r', enterAt: -4, curve: true, ...hot });
+  b += edge(box('refunded'), box('release-stock'), { exit: 'b', enter: 't', exitAt: 79, enterAt: 79, ...hot });
+  b += edge(box('refunded'), box('notify-customer'), { exit: 'r', enter: 'l', curve: true, ...hot });
+  b += Object.entries(nodes).map(([id, [, , type, hotNode]]) => chip(box(id), type, id, hotNode)).join('');
   // impact result
   b += rect(690, 284, 278, 124, { fill: C.wall, stroke: C.rule, rx: 8 });
   b += text(706, 308, '$ eventgraph impact refund', { size: 12, font: MONO, color: C.accent });
@@ -272,7 +329,7 @@ function core() {
   ];
   cols.forEach(([t, name, body], i) => {
     const x = x0 + 120 + i * 270;
-    b += '<circle cx="' + x + '" cy="' + 284 + '" r="5" fill="' + C[t] + '"/>';
+    b += circle(x, 284, 5, { fill: C[t] });
     b += text(x + 12, 289, name, { size: 13, font: MONO, weight: 500 });
     b += lines(x + 12, 310, body, { size: 12.5, color: C.soft }, 17);
   });
