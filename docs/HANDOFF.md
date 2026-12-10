@@ -4,18 +4,15 @@ Last updated: 2026-12-10
 
 The `core-first` skill lives in `skills/core-first` since 2026-11-21 (before: an
 unversioned folder in `~/.claude/skills`, now a symlink to this one). It pins the CLI
-as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
+as `npx -y eventgraph-cli@0.13`; bump that pin with each minor release.
 
 ## Open points
 
 ### Igor decides
 
-- **Release 0.13.0?** The MCP audit fixes (2026-12-10, merged, unreleased) change MCP
-  result shapes: `check` returns 10 findings by default with `hints` and `shape`;
-  `query`/`impact` return id/type/label rows with qualified ids; unknown ids throw;
-  `remove_node` reports `contexts`. CLI `check` now fails on shape errors. New
-  tools `eventgraph_rules`, `eventgraph_traces`. Versions are read from
-  package.json, so a release no longer edits `index.ts`/`server.ts`.
+- **Evemly on 0.13 (2026-12-10):** its model has 3 shape errors (`validate`:
+  edge-rule-violations on `enforces`/`projects-to`/`reads`) that `check` let
+  pass until 0.13; its next session should fix them when it moves to 0.13.
 
 ### Claude next
 
@@ -252,10 +249,22 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     handler). A convention — command → handler, screen → UI — would make a
     half-migrated model readable.
 
-Released is 0.12.0 (tag `v0.12.0`, 2026-12-09). A release needs the
+Released is 0.13.0 (tag `v0.13.0`, 2026-12-10). A release needs the
 versions raised in the four `package.json` files (CLI and MCP read theirs at
 runtime since 2026-12-10), then a tag `v*`; npm trusted publishing is
 set up for all four packages.
+
+What 0.13.0 changes (from the MCP audit, `docs/audits/2026-12-10-mcp.md`):
+- **Breaking for MCP clients:** answers are compact JSON; `eventgraph_check` returns
+  10 findings by default (`limit: 0` for all), `total` instead of `remaining`,
+  hints once per rule in `hints`, shape errors in `shape`, filters `node` and
+  `context`; `query`/`impact` return `{ id, type, label }` rows with qualified
+  ids (`full: true` for whole nodes), `impact` adds `upstream`; unknown ids,
+  empty filter values and unknown contexts are errors.
+- **Breaking for the CLI:** `check` runs `validate` first and fails on shape errors;
+  `query` refuses unknown nodes, empty filter values and a `path:` without two ids.
+- Fixed: `eventgraph_remove_node` removes the edges other contexts hold to the
+  node. New MCP tools `eventgraph_rules` and `eventgraph_traces`; tool annotations.
 
 What 0.12.0 fixes and adds: the Quint export types true/false fields as bool; an event's effects apply only to the aggregate that owns it (as docs/behaviour.md says); new refusal condition `input` for refusals the state does not decide (no refusal-never-happens warning for them).
 

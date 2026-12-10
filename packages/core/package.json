@@ -1,6 +1,6 @@
 {
   "name": "eventgraph-core",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "The graph model, completeness rules, bounded model checker, contract generator and source scaffolding behind the eventgraph CLI.",
   "keywords": [
     "event-modeling",
