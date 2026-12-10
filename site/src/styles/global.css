@@ -5,11 +5,11 @@
  * decoration.
  */
 :root {
-  --command: #3b82f6;
-  --event: #f59e0b;
-  --read-model: #10b981;
-  --policy: #ef4444;
-  --screen: #8b5cf6;
+  --command: #2563eb;
+  --event: #e8820c;
+  --read-model: #0e9f6e;
+  --policy: #db2777;
+  --screen: #7c3aed;
 
   /* Ground: a whiteboard, not paper — cool and slightly blue. */
   --wall: #eceef3;

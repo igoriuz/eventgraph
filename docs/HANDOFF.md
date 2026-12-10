@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-08
+Last updated: 2026-12-10
 
 The `core-first` skill lives in `skills/core-first` since 2026-11-21 (before: an
 unversioned folder in `~/.claude/skills`, now a symlink to this one). It pins the CLI
@@ -8,7 +8,22 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
 
 ## Open points
 
+### Igor decides
+
+- **MCP audit (2026-12-10):** `docs/audits/2026-12-10-mcp.md`, four decisions.
+  Worst finding: `eventgraph_remove_node` leaves a dangling cross-context edge
+  and reports `applied`; `check` says `ok` on a model `validate` rejects;
+  `check` without `limit` costs ~11k tokens on Evemly. Nothing fixed yet.
+
 ### Claude next
+
+- **The story (2026-12-10):** README and landing page lead with "event modelling
+  you can check" and four parts (model, partial formal verification, map, core
+  before the UI), each with a diagram from `site/scripts/build-diagrams.mjs`
+  (`node site/scripts/build-diagrams.mjs` after editing; SVGs in
+  `site/public/diagrams/`). Social card tagline changed in og.png (patched, no
+  source file). Reference docs stripped from 828 to 536 lines. This is most of R4
+  in `concept-verification.md`; the 1.0 release itself is still open.
 
 - **New direction (2026-12-07): the verified spec layer for AI agents.** Igor:
   rebrand toward an AI tool, "formale verifikation wärs absolut"; name stays

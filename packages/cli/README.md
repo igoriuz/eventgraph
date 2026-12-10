@@ -1,7 +1,9 @@
 # eventgraph-cli
 
-Model an application as a queryable graph instead of a diagram nobody
-maintains. This package is the CLI; the command it installs is `eventgraph`.
+Event modelling you can check. Describe an application's flows as a graph;
+eventgraph proves its structure and, within bounds, its behaviour, maps it
+across a whole project, and holds one shared core to it before any UI exists.
+This package is the CLI; the command it installs is `eventgraph`.
 
 ```
 npm install -g eventgraph-cli
@@ -9,14 +11,17 @@ eventgraph init --yes
 eventgraph check --next 3
 ```
 
-Most of the value is `check`: whoever writes the model — agent or human — gets
-told which gaps are structurally impossible to leave open, so the loop becomes
+Whoever writes the model — agent or human — gets told which relationship is
+missing and which sequence of commands breaks an invariant, so the loop becomes
 `check --next` → fill one gap → `check` → repeat.
 
 ```
 eventgraph scaffold                 extract a partial model from source
 eventgraph apply                    merge a model from a file or stdin
-eventgraph check                    completeness: what is missing?
+eventgraph check                    structure and behaviour: what is missing, what breaks?
+eventgraph traces <aggregate>       every modelled transition, as a table a test replays
+eventgraph quint <aggregate>        the behaviour as a Quint spec for Apalache or TLC
+eventgraph contract --lang ts       commands, events and refusal codes as types (ts, swift, dart)
 eventgraph verify                   pointers resolve, screens know the rejections, CLI names exist
 eventgraph impact <node>            what a change sets off, and who depends on it
 eventgraph slice <event>            the swimlane around one event
