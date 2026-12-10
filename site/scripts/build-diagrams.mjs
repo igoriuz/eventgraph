@@ -115,6 +115,66 @@ function header(title, sub) {
   return text(32, 42, title, { size: 19, weight: 600 }) + text(32, 66, sub, { size: 13.5, color: C.soft });
 }
 
+
+// --- 0. hero: the loop in twelve seconds, for the top of the README and the landing page ---
+function hero() {
+  const W = 1000, H = 330, T = 12;
+  const css = [];
+  let n = 0;
+  /** Visible from a% to b% of the loop; final-state elements stay in a reduced-motion view. */
+  const show = (a, b, final = false) => {
+    const id = 'k' + n++;
+    const off = Math.min(b + 2, 100);
+    css.push('@keyframes ' + id + '{0%,' + a + '%{opacity:0}' + (a + 2) + '%,' + b + '%{opacity:1}' + off + '%,100%{opacity:0}}');
+    css.push('.' + id + '{opacity:0;animation:' + id + ' ' + T + 's infinite}');
+    css.push('@media (prefers-reduced-motion: reduce){.' + id + '{animation:none;opacity:' + (final ? 1 : 0) + '}}');
+    return id;
+  };
+  const g = (cls, body) => '<g class="' + cls + '">' + body + '</g>';
+  let b = '';
+  const captions = [
+    [0, 24, '1  Model the flow as a graph', false],
+    [26, 49, '2  check finds what is missing', false],
+    [51, 69, '3  Fix it: the model is complete', false],
+    [71, 96, '4  One core, tested before the UI', true],
+  ];
+  for (const [a, z, s, fin] of captions) b += g(show(a, z, fin), text(32, 50, s, { size: 20, weight: 600 }));
+  const y = 92, w = 160, h = 52, xs = [32, 222, 412, 602, 792];
+  const boxAt = i => ({ x: xs[i], y, w, h });
+  const nodes = [['actor', 'customer'], ['command', 'place-order'], ['event', 'order-placed'], ['read-model', 'order-summary']];
+  const card = (bx, type, label, { missing = false } = {}) => {
+    const color = missing ? C.error : C[type];
+    return rect(bx.x, bx.y, bx.w, bx.h, { fill: missing ? '#fdf2f1' : color + '14', stroke: color, width: 1.6, dashed: missing }) +
+      text(bx.x + 12, bx.y + 18, missing ? 'missing' : type, { size: 11, color, font: MONO, weight: 500 }) +
+      text(bx.x + 12, bx.y + 39, label, { size: 14, font: MONO });
+  };
+  nodes.forEach(([type, label], i) => {
+    if (i > 0) b += g(show(2 + 4 * i - 2, 96, true), edge(boxAt(i - 1), boxAt(i), { exit: 'r', enter: 'l' }));
+    b += g(show(2 + 4 * i, 96, true), card(boxAt(i), type, label));
+  });
+  // the gap, then its fix
+  b += g(show(27, 50), card(boxAt(4), 'screen', 'a screen?', { missing: true }) +
+    edge(boxAt(3), boxAt(4), { exit: 'r', enter: 'l', color: C.error, dashed: true, marker: 'arrow-red' }));
+  b += g(show(30, 50), text(32, 186, '✗ read-model-unused: the summary is computed, but no screen shows it', { size: 14, color: C.error, font: MONO }));
+  b += g(show(52, 96, true), card(boxAt(4), 'screen', 'order-status') + edge(boxAt(3), boxAt(4), { exit: 'r', enter: 'l' }));
+  b += g(show(55, 96, true), text(32, 186, '✓ check: nothing missing', { size: 14, color: C.proven, font: MONO }));
+  // the core and who reaches it
+  const sy = 222, sh = 62;
+  b += g(show(72, 96, true), rect(32, sy, 160, sh, { fill: C.ink, stroke: C.ink, rx: 8 }) +
+    text(48, sy + 27, 'core', { size: 16, weight: 600, color: '#fff' }) + text(48, sy + 47, 'from the contract', { size: 12, color: '#c9ccd6' }));
+  const shells = [[76, 'tests', 'replay every step', 0], [80, 'CLI', 'a subcommand each', 0], [84, 'agent tool', 'same commands', 0], [90, 'UI', 'a thin shell, last', 1]];
+  shells.forEach(([at, name, sub, ui], i) => {
+    const bx = { x: xs[i + 1], y: sy, w, h: sh };
+    const color = ui ? C.screen : C.proven;
+    b += g(show(at, 96, true), rect(bx.x, bx.y, bx.w, bx.h, { fill: '#fff', stroke: color, width: 1.5, dashed: !!ui, rx: 8 }) +
+      text(bx.x + 12, bx.y + 27, (ui ? '' : '✓ ') + name, { size: 15, weight: 600, color: ui ? C.soft : C.ink }) +
+      text(bx.x + 12, bx.y + 47, sub, { size: 12, color: C.soft }));
+  });
+  const body = '<style>' + css.join('') + '</style>' + b;
+  return svg(W, H, 'eventgraph in four steps',
+    'Animated: a flow is modelled as a graph (customer, place-order, order-placed, order-summary); check reports that no screen shows order-summary; a screen is added and check finds nothing missing; then one core is reached by tests, a CLI and an agent tool before the UI, which comes last.', body);
+}
+
 // --- 1. flow: event modelling stored as a graph --------------------------------
 function flow() {
   const W = 1000, H = 500;
@@ -349,6 +409,6 @@ function core() {
 }
 
 mkdirSync(out, { recursive: true });
-const all = { overview, flow, verification, map, core };
+const all = { hero, overview, flow, verification, map, core };
 for (const [name, draw] of Object.entries(all)) writeFileSync(join(out, name + '.svg'), draw());
 console.log('wrote ' + Object.keys(all).map(n => n + '.svg').join(', ') + ' to ' + out);
