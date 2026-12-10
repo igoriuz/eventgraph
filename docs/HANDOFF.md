@@ -16,11 +16,14 @@ as `npx -y eventgraph-cli@0.13`; bump that pin with each minor release.
 
 ### Claude next
 
-- **Logo (Igor 2026-12-10: "ggf auch mal ein vernünftiges logo überlegen"):** the
-  mark is the geometric "e" with two amber nodes (`site/public/mark.svg`, also in
-  favicon/og.png). Next: directions with the `app-logo-designer` skill
-  (brief, category scan of dev-tool marks, 3-5 directions, blind test), then
-  swap mark, favicon, og.png and the README header.
+- **Logo (2026-12-10, done):** a near-black sticky note with its corner cut and an
+  amber check running along the cut (event modelling + "you can check"). Picked
+  by Igor from Gemini concepts (round 2 in
+  `~/Private/applogodesigner/work/eventgraph/gemini/`), rebuilt by hand as SVG:
+  `site/public/mark.svg` (ink #0f172a), `mark-dark.svg` (ink #e2e8f0, README
+  dark mode via `<picture>`), `favicon.svg` (switches with
+  prefers-color-scheme); PNG icons rendered from it with rsvg-convert; og.png
+  patched (mark swapped, still no source file).
 - **Animated hero (2026-12-10):** `hero()` in `site/scripts/build-diagrams.mjs`
   draws `site/public/diagrams/hero.svg`, a 12 s CSS loop (model → check finds
   the gap → fixed → core before the UI), static final frame under
