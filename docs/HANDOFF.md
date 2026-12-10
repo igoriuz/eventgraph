@@ -10,10 +10,12 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
 
 ### Igor decides
 
-- **MCP audit (2026-12-10):** `docs/audits/2026-12-10-mcp.md`, four decisions.
-  Worst finding: `eventgraph_remove_node` leaves a dangling cross-context edge
-  and reports `applied`; `check` says `ok` on a model `validate` rejects;
-  `check` without `limit` costs ~11k tokens on Evemly. Nothing fixed yet.
+- **Release 0.13.0?** The MCP audit fixes (2026-12-10, merged, unreleased) change MCP
+  result shapes: `check` returns 10 findings by default with `hints` and `shape`;
+  `query`/`impact` return id/type/label rows with qualified ids; unknown ids throw;
+  `remove_node` reports `contexts`. CLI `check` now fails on shape errors. New
+  tools `eventgraph_rules`, `eventgraph_traces`. Versions are read from
+  package.json, so a release no longer edits `index.ts`/`server.ts`.
 
 ### Claude next
 
@@ -250,8 +252,8 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
     half-migrated model readable.
 
 Released is 0.12.0 (tag `v0.12.0`, 2026-12-09). A release needs the
-versions raised in the four `package.json` files, `packages/cli/src/index.ts`
-and `packages/mcp/src/server.ts`, then a tag `v*`; npm trusted publishing is
+versions raised in the four `package.json` files (CLI and MCP read theirs at
+runtime since 2026-12-10), then a tag `v*`; npm trusted publishing is
 set up for all four packages.
 
 What 0.12.0 fixes and adds: the Quint export types true/false fields as bool; an event's effects apply only to the aggregate that owns it (as docs/behaviour.md says); new refusal condition `input` for refusals the state does not decide (no refusal-never-happens warning for them).
