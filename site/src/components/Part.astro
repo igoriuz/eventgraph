@@ -1,4 +1,7 @@
 ---
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 /** A section that explains one part of eventgraph around one diagram from public/diagrams. */
 interface Props {
   id: string;
@@ -6,11 +9,15 @@ interface Props {
   railNote: string;
   title: string;
   diagram: string;
-  alt: string;
-  /** The diagram's height in its 1000-wide viewBox, so the page does not shift when it loads. */
-  height: number;
 }
-const { id, rail, railNote, title, diagram, alt, height } = Astro.props;
+const { id, rail, railNote, title, diagram } = Astro.props;
+
+// The diagram says what it shows (<desc>) and how big it is (viewBox), so alt
+// text and height have one source: the script that draws it.
+const svg = readFileSync(join(process.cwd(), 'public', 'diagrams', `${diagram}.svg`), 'utf8');
+const alt = /<desc id="desc">([^<]*)<\/desc>/.exec(svg)?.[1]?.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const [, , width, height] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
+if (!alt || !width || !height) throw new Error(`diagram ${diagram}.svg needs a <desc> and a viewBox`);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -21,7 +28,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2>{title}</h2>
       <div class="text"><slot /></div>
       <figure class="diagram">
-        <img src={`${base}/diagrams/${diagram}.svg`} alt={alt} width="1000" height={height} loading="lazy" />
+        <img src={`${base}/diagrams/${diagram}.svg`} alt={alt} width={width} height={height} loading="lazy" />
       </figure>
     </div>
   </div>
