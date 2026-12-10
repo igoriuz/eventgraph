@@ -1,6 +1,6 @@
 {
   "name": "eventgraph-cli",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Event modelling you can check: prove a model's structure and behaviour, map a whole project, and hold one shared core to it before any UI exists.",
   "keywords": [
     "event-modeling",
