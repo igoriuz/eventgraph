@@ -31,6 +31,11 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The site build regenerates the diagrams the README embeds; a committed
+      # SVG that differs from its script is stale.
+      - name: Diagrams are current
+        run: git diff --exit-code site/public/diagrams
+
       - name: Typecheck
         run: pnpm lint
 

@@ -22,8 +22,9 @@ as `npx -y eventgraph-cli@0.5`; bump that pin with each minor release.
 - **The story (2026-12-10):** README and landing page lead with "event modelling
   you can check" and four parts (model, partial formal verification, map, core
   before the UI), each with a diagram from `site/scripts/build-diagrams.mjs`
-  (`node site/scripts/build-diagrams.mjs` after editing; SVGs in
-  `site/public/diagrams/`). Social card tagline changed in og.png (patched, no
+  (the site build regenerates them; CI fails when a committed SVG in
+  `site/public/diagrams/` differs from its script; node colours come from the
+  viewer's styles.css, alt text and height from each SVG's desc and viewBox). Social card tagline changed in og.png (patched, no
   source file). Reference docs stripped from 828 to 536 lines. This is most of R4
   in `concept-verification.md`; the 1.0 release itself is still open.
 

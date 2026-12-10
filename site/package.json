@@ -3,9 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "diagrams": "node scripts/build-diagrams.mjs",
     "demo": "node scripts/build-demo.mjs",
-    "dev": "pnpm demo && astro dev",
-    "build": "pnpm demo && astro build",
+    "dev": "pnpm demo && pnpm diagrams && astro dev",
+    "build": "pnpm demo && pnpm diagrams && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
