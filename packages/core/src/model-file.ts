@@ -35,7 +35,7 @@ const RESERVED = new Set(['type', 'label', 'src']);
 /** How wide an inlined node may get before it earns its own lines. */
 const FLOW_WIDTH = 80;
 
-function titleise(id: string): string {
+export function titleise(id: string): string {
   return id
     .split('-')
     .filter(Boolean)
@@ -317,12 +317,20 @@ export function addEdgeToDocument(doc: Document, edge: GraphEdge): void {
 /** Removes a node and every edge touching it, by local or qualified id. */
 export function removeNodeFromDocument(doc: Document, nodeId: string): void {
   doc.deleteIn(['nodes', nodeId]);
+  const context = doc.get('context');
+  removeEdgesFromDocument(doc, id => id === nodeId || id === `${String(context)}.${nodeId}`);
+}
 
+/**
+ * Drops every edge whose source or target the predicate matches. Edges name a
+ * node of another context by its qualified id, so removing a node means asking
+ * every other context too.
+ */
+export function removeEdgesFromDocument(doc: Document, isRemoved: (id: string) => boolean): void {
   const edges = doc.get('edges');
   if (!isMap(edges)) return;
 
-  const matches = (id: unknown) =>
-    typeof id === 'string' && (id === nodeId || id.split('.').pop() === nodeId);
+  const matches = (id: unknown) => typeof id === 'string' && isRemoved(id);
 
   for (const byType of [...edges.items]) {
     if (!isMap(byType.value)) continue;

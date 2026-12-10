@@ -96,7 +96,10 @@ export class QueryEngine {
     return filter;
   }
 
-  private resolveNodeId(id: string): string | null {
-    return lookupId(this.graph, id) ?? null;
+  /** An unknown id is an error: an empty answer would read as "nothing is connected". */
+  private resolveNodeId(id: string): string {
+    const found = lookupId(this.graph, id);
+    if (!found) throw new Error(`unknown node "${id}"`);
+    return found;
   }
 }

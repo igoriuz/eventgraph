@@ -57,7 +57,7 @@ describe('MCP read tools', () => {
 
     const result = await tools.eventgraph_query.run({ expr: 'type:event' });
     expect(result.nodes).toHaveLength(1);
-    expect(result.nodes[0].id).toBe('order-placed');
+    expect(result.nodes[0]).toEqual({ id: 'payments.order-placed', type: 'event', label: 'Order Placed' });
   });
 
   it('eventgraph_impact returns impact analysis', async () => {

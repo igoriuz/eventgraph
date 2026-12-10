@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { checkGraph, LANES, loadPreset, ruleCatalog, unknownRuleIds, type Finding, type Lane } from 'eventgraph-core';
+import { checkGraph, LANES, loadPreset, ruleCatalog, unknownRuleIds, validateGraph, type Finding, type Lane } from 'eventgraph-core';
 import { loadOrFail, presetsDir } from '../util.js';
 
 function print(findings: Finding[], total: number): void {
@@ -42,6 +42,8 @@ export function registerCheckCommand(program: Command): void {
         process.exit(0);
       }
 
+      // Shape comes first: a model validate rejects is not complete, whatever the rules say.
+      const shape = validateGraph(graph, preset).map(e => ({ type: e.type, message: e.message }));
       let findings = checkGraph(graph, preset, { lane });
       const total = graph.getAllNodes().length;
 
@@ -50,16 +52,22 @@ export function registerCheckCommand(program: Command): void {
         findings = findings.slice(0, Number.isFinite(limit) ? limit : 3);
       }
 
+      const ok = shape.length === 0 && findings.every(f => f.severity !== 'error');
       if (opts.json) {
-        console.log(JSON.stringify({ ok: findings.every(f => f.severity !== 'error'), nodes: total, findings }, null, 2));
-      } else if (findings.length === 0) {
+        console.log(JSON.stringify({ ok, nodes: total, shape, findings }, null, 2));
+        process.exitCode = ok ? 0 : 1;
+        return;
+      }
+      for (const e of shape) console.log(`✗ shape  ${e.message}  [${e.type}]\n`);
+      if (shape.length > 0) console.log(`${shape.length} shape error(s): run "eventgraph validate" after fixing.\n`);
+      if (findings.length === 0) {
         console.log(`✓ ${total} nodes, no findings`);
       } else {
         print(findings, total);
       }
 
       // exitCode, not exit(): exiting at once cuts output still on its way through a pipe.
-      process.exitCode = findings.some(f => f.severity === 'error') ? 1 : 0;
+      process.exitCode = ok ? 0 : 1;
     });
 
   program

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import { registerInitCommand } from './commands/init.js';
 import { registerQueryCommand } from './commands/query.js';
@@ -22,8 +23,8 @@ const program = new Command();
 
 program
   .name('eventgraph')
-  .description('Agent-first architecture modeling tool')
-  .version('0.12.0');
+  .description('Event modelling you can check')
+  .version(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
 
 registerInitCommand(program);
 registerQueryCommand(program);
