@@ -98,7 +98,8 @@ Each stands alone.
    the finding's trace)* and counterexamples in the viewer and MCP, phrased for
    agents: the trace plus the node to change.
 4. **R4 Rebrand and 1.0**: name, logo, site, npm packages (the old names keep a
-   deprecation pointer).
+   deprecation pointer). *Story, site, README, diagrams and docs done 2026-12-10;
+   the 1.0 release is open.*
 
 ## Decisions
 

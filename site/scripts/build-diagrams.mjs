@@ -73,8 +73,10 @@ function flow() {
     [100, 'actors · surfaces · services'], [205, 'commands · read-models · policies'], [310, 'events · aggregate order'],
   ];
   let b = header('Event modelling, stored as a graph', 'The shop example from the README. Red is what eventgraph check reports as missing.');
-  b += lanes.map(([y, l], i) =>
-    rect(24, y, W - 48, 105, { fill: i % 2 ? '#ffffff' : C.wall, stroke: 'none', rx: 4, opacity: i % 2 ? 0.7 : 0.55 }) +
+  b += lanes.map(([y], i) => rect(24, y, W - 48, 105, { fill: i % 2 ? '#ffffff' : C.wall, stroke: 'none', rx: 4, opacity: i % 2 ? 0.7 : 0.55 })).join('');
+  // Lane labels go on top of the edges, on a patch of their lane's colour.
+  const laneLabels = lanes.map(([y, l], i) =>
+    rect(32, y + 5, l.length * 6.6 + 8, 15, { fill: i % 2 ? '#fcfcfd' : '#f0f1f5', stroke: 'none', rx: 2 }) +
     text(36, y + 16, l, { size: 10, color: C.faint, font: MONO, spacing: '0.06em' })).join('');
   const lbl = (x, y, s, o = {}) => text(x, y, s, { size: 10.5, color: C.soft, font: MONO, ...o });
   // edges
@@ -88,6 +90,7 @@ function flow() {
   b += path('M828 ' + B + ' H908 V' + (Cc - 25)) + lbl(836, B - 7, 'produces');
   b += path('M500 ' + (B - 23) + ' V' + (A + 25), { color: C.error, dashed: true, marker: 'arrow-red' }) + lbl(507, A + 46, 'reads?', { color: C.error });
   b += path('M772 ' + (B + 23) + ' V' + (Cc - 25), { color: C.error, dashed: true, marker: 'arrow-red' }) + lbl(779, B + 50, 'produces?', { color: C.error });
+  b += laneLabels;
   // nodes
   b += sticky(col[0], A, 'actor', 'customer');
   b += sticky(col[1], A, 'screen', 'checkout');
@@ -185,7 +188,7 @@ function verification() {
   }).join('');
   b += pts.map(([x, yy], i) => '<circle cx="' + x + '" cy="' + yy + '" r="' + (i === 4 ? 7 : 5.5) + '" fill="' + (i === 4 ? C.error : i === 0 ? C.bounded : '#fff') +
     '" stroke="' + (i === 4 || i === 2 ? C.error : C.bounded) + '" stroke-width="1.5"/>').join('');
-  b += text(sx + 60, sy + 46, 'shortest trace to a break', { size: 10.5, color: C.error, font: MONO, anchor: 'middle' });
+  b += text(956, sy + 46, 'shortest trace to a break', { size: 10.5, color: C.error, font: MONO, anchor: 'end' });
   b += lines(32, 474, ['Not covered by any of it: whether the model says what you meant. The viewer states every condition and effect in plain words for a person to check.'], { size: 13, color: C.soft });
   return svg(W, H, 'What is proven, and what is only held',
     'Three tiers. Structure is proven exhaustively by check. Behaviour is proven within bounds by a model checker over every reachable state, with a Quint export for independent checking. Code is held to the model by generated types, replayed traces and a text search, but not proven.', b);
@@ -212,7 +215,7 @@ function map() {
     [52, 280, 'read-model', 'order-summary', 1], [52, 332, 'screen', 'order-history', 1]];
   const P = [[386, 124, 'command', 'charge', 0], [386, 176, 'command', 'refund', 1], [386, 228, 'event', 'refunded', 1]];
   const Wh = [[386, 316, 'policy', 'release-stock', 1], [386, 364, 'command', 'restock', 1]];
-  const N = [[710, 124, 'policy', 'notify-customer', 1], [710, 176, 'command', 'send-mail', 1], [710, 228, 'service', 'mail-provider', 1]];
+  const N = [[710, 124, 'policy', 'notify-customer', 1], [710, 176, 'command', 'send-mail', 1], [710, 228, 'service', 'mail-provider', 0]];
   // faint edges inside orders
   const faint = { color: C.ruleStrong, marker: 'arrow-faint' };
   b += path('M147 156 V174', faint) + path('M147 208 V226', faint) + path('M147 260 V278', faint);
@@ -223,12 +226,12 @@ function map() {
   b += path('M560 260 V314', hot);                         // refunded -> release-stock
   b += path('M481 348 V362', hot);                         // release-stock -> restock
   b += path('M576 244 C 640 244, 640 140, 708 140', hot);   // refunded -> notify-customer
-  b += path('M805 156 V174', hot) + path('M805 208 V226', hot);
+  b += path('M805 156 V174', hot) + path('M805 208 V226', faint);
   b += [...O, ...P, ...Wh, ...N].map(([x, y, t, l, h]) => chip(x, y, t, l, h)).join('');
   // impact result
   b += rect(690, 284, 278, 124, { fill: C.wall, stroke: C.rule, rx: 8 });
   b += text(706, 308, '$ eventgraph impact refund', { size: 12, font: MONO, color: C.accent });
-  b += lines(706, 336, ['reaches 4 contexts: 2 policies set off,', '1 read-model and 1 screen to recheck,', '1 outside service called'], { size: 12.5 }, 20);
+  b += lines(706, 334, ['Risk: HIGH (9 affected nodes)', 'Affected contexts: payments, orders,', '  warehouse, notifications', 'Direct (2) · Transitive (7)'], { size: 12, font: MONO }, 18);
   b += lines(32, 448, ['Each context is one model file; ids are unique per context. query, slice and impact answer about one part, view draws a page per node,',
     'scaffold drafts a first map from existing code. The model scales by context, not by drawing.'], { size: 12.5, color: C.soft }, 19);
   return svg(W, H, 'A map of the whole project',
@@ -283,7 +286,7 @@ function core() {
     b += text(x + pw / 2, 426, p, { size: 12.5, font: MONO, anchor: 'middle' });
   });
   b += lines(x0 + 120 + 4 * (pw + 16) + 8, 418, ['ports: real in the app,', 'fakes in tests and the CLI'], { size: 12.5, color: C.soft }, 17);
-  b += text(x0, 476, 'check’s parity lane reports any command or read-model only a screen can reach, so the headless side stays complete.', { size: 12.5, color: C.soft });
+  b += text(x0, 476, 'Once a CLI or agent tool is wired, check’s parity lane reports any command or read-model only a screen can reach.', { size: 12.5, color: C.soft });
   return svg(W, H, 'One core, many shells',
     'A core handles commands, runs policies and answers read-models, with I/O behind ports. A contract generated from the model wraps it. Tests, a CLI and agent tools reach it before any screen exists; a backend endpoint and the native and web UIs are thin shells over the same core.', b);
 }

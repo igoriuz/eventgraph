@@ -40,6 +40,7 @@ file per bounded context, and every view is a query over the same graph.
 </p>
 
 ```yaml
+context: shop
 nodes:
   customer:       { type: actor }
   order:          { type: aggregate, immortal: true }
@@ -139,8 +140,8 @@ they share a language, and the generated contract where they don't.
        alt="One core with a generated contract around it and ports below; tests, CLI and agent tools reach it first, backend endpoint and native and web UIs are thin shells." />
 </p>
 
-`check`'s parity lane reports any command or read-model only a screen can
-reach. The [`core-first`](skills/core-first/SKILL.md) skill for Claude Code is
+Once a CLI or agent tool is wired, `check`'s parity lane reports any command
+or read-model only a screen can reach. The [`core-first`](skills/core-first/SKILL.md) skill for Claude Code is
 the loop per flow (model, impact, check, core, shells, test, verify) with
 recipes for Swift and Dart. See [Surfaces](docs/surfaces.md).
 

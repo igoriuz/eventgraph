@@ -7,8 +7,10 @@ interface Props {
   title: string;
   diagram: string;
   alt: string;
+  /** The diagram's height in its 1000-wide viewBox, so the page does not shift when it loads. */
+  height: number;
 }
-const { id, rail, railNote, title, diagram, alt } = Astro.props;
+const { id, rail, railNote, title, diagram, alt, height } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -19,9 +21,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <h2>{title}</h2>
       <div class="text"><slot /></div>
       <figure class="diagram">
-        <img src={`${base}/diagrams/${diagram}.svg`} alt={alt} width="1000" loading="lazy" />
+        <img src={`${base}/diagrams/${diagram}.svg`} alt={alt} width="1000" height={height} loading="lazy" />
       </figure>
-      <slot name="after" />
     </div>
   </div>
 </section>

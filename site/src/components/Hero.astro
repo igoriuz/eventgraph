@@ -1,7 +1,7 @@
 ---
 import rules from '../generated/rules.json';
 
-const lanes = new Set((rules as { lane: string }[]).map(r => r.lane));
+const structural = (rules as { lane: string }[]).filter(r => r.lane !== 'behaviour').length;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -41,7 +41,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <div>
         <dt><a href="#verify">2 · verify</a></dt>
         <dd>
-          {rules.length} rules prove the structure complete; a model checker walks
+          {structural} rules prove the structure complete; a model checker walks
           every reachable state of an aggregate and returns the shortest break.
         </dd>
       </div>

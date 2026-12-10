@@ -23,7 +23,7 @@ edges:
   produces: { place-order: [order-placed] }
 ```
 
-A node is `type`, an optional `label` (derived from the id when absent), an optional `src` pointing at real code, and semantic flags. Naming `src` makes a node implemented; there is no `status`. Edges group by type, then by source. The preset decides which types an edge may connect.
+A node is `type`, an optional `label` (derived from the id when absent), an optional `src` pointing at real code, and semantic flags. Naming `src` makes a node implemented, so no separate `status` line is needed. Edges group by type, then by source. The preset decides which types an edge may connect.
 
 ## Vocabulary
 

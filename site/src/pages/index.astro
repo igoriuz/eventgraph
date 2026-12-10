@@ -58,6 +58,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         railNote="model to app"
         title="The UI comes last."
         diagram="overview"
+        height={420}
         alt="From model to app: model, check, core, test without a screen, then the UI as a thin shell. Under all of it, a map of the whole project."
       >
         <p>
@@ -75,6 +76,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         railNote="partial, and says which part"
         title="Proven where it can be, held everywhere else."
         diagram="verification"
+        height={500}
         alt="Three tiers: structure proven exhaustively, behaviour proven within bounds, code held to the model but not proven."
       >
         <p>
@@ -95,6 +97,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         railNote="larger projects"
         title="A map that answers questions."
         diagram="map"
+        height={500}
         alt="Four bounded contexts; the reach of a change to refund is highlighted across payments, orders, warehouse and notifications."
       >
         <p>
@@ -111,6 +114,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
         railNote="before any screen"
         title="One core, many shells."
         diagram="core"
+        height={500}
         alt="One core with a generated contract around it and ports below; tests, CLI and agent tools reach it first, backend endpoint and native and web UIs are thin shells."
       >
         <p>
