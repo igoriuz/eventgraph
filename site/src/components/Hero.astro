@@ -14,12 +14,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   </nav>
 
   <div class="hero-inner">
-    <h1>Find the gaps a review cannot see.</h1>
+    <h1>Event modelling you can check.</h1>
 
     <p class="lede">
-      eventgraph holds an application's actors, commands, events, read-models
-      and screens as a queryable graph instead of a diagram. Then <code>check</code> reports
-      the gaps that are structurally impossible to leave open.
+      Describe an application's flows as a graph. eventgraph proves what can be
+      proven about it, maps it across the whole project, and turns it into one
+      core that backend and frontend share, tested before the first screen.
     </p>
 
     <div class="actions">
@@ -32,32 +32,31 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
     <dl class="capabilities">
       <div>
-        <dt>scaffold</dt>
+        <dt><a href="#model">1 · model</a></dt>
         <dd>
-          Reads real source and writes back the part of the model it can prove —
-          screens from file routing, endpoints from route registrations,
-          aggregates from table declarations.
+          Event modelling's actors, commands, events, read-models, screens and
+          policies, stored as a typed graph instead of a board.
         </dd>
       </div>
       <div>
-        <dt>check</dt>
+        <dt><a href="#verify">2 · verify</a></dt>
         <dd>
-          {rules.length} completeness rules in {lanes.size} lanes. Every one of them
-          can be told it is wrong, in the model, with a reason.
+          {rules.length} rules prove the structure complete; a model checker walks
+          every reachable state of an aggregate and returns the shortest break.
         </dd>
       </div>
       <div>
-        <dt>slice · impact · query</dt>
+        <dt><a href="#map">3 · map</a></dt>
         <dd>
-          Ask about one part — the flow around an event, the blast radius of a
-          change — instead of rendering a picture nobody can read.
+          One model per bounded context, the flows between them, and what one
+          change reaches across all of them.
         </dd>
       </div>
       <div>
-        <dt>MCP server</dt>
+        <dt><a href="#core">4 · core</a></dt>
         <dd>
-          The same model for an agent, with writes applied directly or returned
-          as a diff to approve, whichever the project sets.
+          A contract generated for TypeScript, Swift and Dart, and one core that
+          tests, a CLI and agents drive before any screen exists.
         </dd>
       </div>
     </dl>
@@ -219,6 +218,14 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     .capabilities {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+  }
+
+  dt a {
+    text-decoration: none;
+  }
+
+  dt a:hover {
+    text-decoration: underline;
   }
 
   dt {

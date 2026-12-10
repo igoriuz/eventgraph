@@ -1,17 +1,43 @@
 <p align="center">
   <a href="https://igoriuz.github.io/eventgraph">
     <img src="site/public/og.png" width="680"
-         alt="eventgraph — Find the gaps a review cannot see." />
+         alt="eventgraph — event modelling you can check." />
   </a>
 </p>
 
-Model an application as a queryable graph instead of a diagram nobody
-maintains — and let it tell you what is missing.
+**eventgraph is event modelling you can check.** You describe an application's
+flows as a graph: who issues which command, which events follow, what is shown
+where, which policy reacts. eventgraph then
 
-You describe the flows of an app: who issues which command, which events it
-produces, which read-models those update, which screens show them, which policy
-reacts, which outside service gets called. eventgraph checks that description
-for the gaps a review does not see, because every file looks fine on its own:
+1. **proves what can be proven about that model** — its structure completely,
+   its behaviour over every reachable state within bounds,
+2. **maps it across a whole project** — bounded contexts, the flows between them,
+   what one change reaches,
+3. **turns it into one core that backend and frontend share** — a contract the
+   compiler holds the code to, and tests that drive the core before any screen
+   exists.
+
+<p align="center">
+  <img src="site/public/diagrams/overview.svg" width="860"
+       alt="From model to app: model, check, core, test without a screen, then the UI as a thin shell. Under all of it, a map of the whole project." />
+</p>
+
+It is built for agents as much as for people. `check` asks *which relationship
+is missing* or *which sequence of commands breaks this rule*, questions with an
+answer, so an agent can close the loop without taste and without a screenshot.
+
+## 1. Event modelling, stored as a graph
+
+Event modelling gets the shape of a flow right: actor → command → event →
+read-model → screen, with policies linking one flow to the next. A board holds
+that shape as a picture, which fragments the moment a flow spans lanes laid out
+for another question. eventgraph keeps it as typed nodes and edges in YAML, one
+file per bounded context, and every view is a query over the same graph.
+
+<p align="center">
+  <img src="site/public/diagrams/flow.svg" width="860"
+       alt="An order flow in event-modelling lanes. Two gaps in red: no screen reads order-summary, and reserve has no failure event." />
+</p>
 
 ```yaml
 nodes:
@@ -59,27 +85,64 @@ The checkout offers the button and the summary gets computed, but no screen the
 customer sees shows it — so they never learn whether the order went through.
 And when the warehouse is down, nothing says what happens to the reservation.
 
-## What it is for
+## 2. Partial formal verification
 
-- **Find gaps before they are code.** `check` asks which relationship is
-  missing: an event nothing consumes, a command whose outcome nobody sees, a
-  screen no path reaches, a policy that is not idempotent.
-- **Prove the behaviour.** Give an aggregate its state, refusal conditions and
-  effects, and `check` walks every reachable state: an invariant that some
-  sequence of allowed commands breaks comes back with that sequence.
-  `traces` turns the same walk into a table a test replays against the real
-  code. See [Behaviour](docs/behaviour.md).
-- **See what a change reaches.** `impact <node>` lists every flow a change sets
-  off and everything that reads or calls what it changes.
-- **Keep model and code together.** `verify` checks that the model's pointers
-  into the code resolve and that every caller handles each refusal it can get.
-  `scaffold` drafts a model from existing code.
-- **Plan an app around a headless core.** UI, CLI and agent tools as equal
-  surfaces over one core; the parity lane reports anything only the UI reaches.
+"Formally verified" is said here only for what is checked exhaustively. The
+rest is held, not proven, and the docs say which is which.
 
-Built for agents as much as for people: `check` asks *which relationship is
-missing* rather than *does this look right*, a question with an answer. So the
-loop needs no taste and no screenshot.
+<p align="center">
+  <img src="site/public/diagrams/verification.svg" width="860"
+       alt="Three tiers: structure proven exhaustively, behaviour proven within bounds, code held to the model but not proven." />
+</p>
+
+| | What | How | Strength |
+| --- | --- | --- | --- |
+| Structure | every rule over every node and edge | `check` | proven: the model is finite, a clean result is complete |
+| Behaviour | invariants, traps, dead commands, redelivered policies | `check` walks every reachable state; `quint` exports for Apalache/TLC | proven within bounds (small domains, bounded queues) |
+| Code | ids and refusal codes as types | `contract --lang ts\|swift\|dart` | held by the compiler |
+| | every modelled transition against the real core | `traces` → a test replays the table | held by tests |
+| | pointers resolve, every caller handles every refusal | `verify` | text search |
+
+Give an aggregate a few finite fields, refusal conditions and effects, and an
+invariant that some sequence of allowed commands breaks comes back as that
+sequence. What none of this checks is whether the model says what you meant:
+the viewer states every condition and effect in plain words for a person to
+read. See [Behaviour](docs/behaviour.md) and [Contract](docs/contract.md).
+
+## 3. A map for larger projects
+
+A project is several bounded contexts, one model file each, with policies and
+reads between them. The map answers questions instead of drawing everything at
+once: `impact <node>` lists every flow a change sets off and everything that
+reads or calls what it changes; `slice` shows one flow; `query` filters;
+`view` writes a page per node in plain language, with an app map and the
+findings on each page. `scaffold` drafts a first map from existing code
+(routes, screens, tables), so a running project does not start from a blank
+page.
+
+<p align="center">
+  <img src="site/public/diagrams/map.svg" width="860"
+       alt="Four bounded contexts; the reach of a change to refund is highlighted across payments, orders, warehouse and notifications." />
+</p>
+
+## 4. One core, tested before the UI
+
+The model describes one core: commands in, events and refusals out, read-models
+to ask, I/O behind ports. Every way into it is a surface in the model — a
+screen, an endpoint, a CLI subcommand, an agent tool — so a test, a CLI and an
+agent reach every flow before the first screen is built, and the UI becomes a
+thin shell over the same commands. Backend and frontend share the core where
+they share a language, and the generated contract where they don't.
+
+<p align="center">
+  <img src="site/public/diagrams/core.svg" width="860"
+       alt="One core with a generated contract around it and ports below; tests, CLI and agent tools reach it first, backend endpoint and native and web UIs are thin shells." />
+</p>
+
+`check`'s parity lane reports any command or read-model only a screen can
+reach. The [`core-first`](skills/core-first/SKILL.md) skill for Claude Code is
+the loop per flow (model, impact, check, core, shells, test, verify) with
+recipes for Swift and Dart. See [Surfaces](docs/surfaces.md).
 
 ## Quickstart
 
@@ -89,11 +152,13 @@ npx eventgraph-cli check --next 3  # the gaps worth closing first
 ```
 
 An empty model is not a finished one, so `check` starts by asking for an actor
-and an aggregate. Write the first flow as a document and merge it:
+and an aggregate. Write the first flow as a document and merge it, or draft one
+from code you already have:
 
 ```bash
-npx eventgraph-cli apply model.yaml   # validated before anything is written
-npx eventgraph-cli check --next 3     # fill one gap, run again, repeat
+npx eventgraph-cli apply model.yaml               # validated before anything is written
+npx eventgraph-cli scaffold | npx eventgraph-cli apply -
+npx eventgraph-cli check --next 3                 # fill one gap, run again, repeat
 ```
 
 Then point nodes at their code with `src`, and let `verify` keep the two
@@ -112,25 +177,24 @@ The server finds the project by walking up from where it starts, so register it
 per repository. Other clients take the same stdio command; see
 [docs/mcp.md](docs/mcp.md).
 
-For building an app around a headless core with eventgraph as its map, there is
-a Claude Code skill in [`skills/core-first`](skills/core-first/SKILL.md): the
-loop per flow (model, impact, check, core, shells, test, verify) with recipes for
-Swift and Dart. Symlink or copy the folder into `~/.claude/skills/`.
-
 ## Documentation
 
 | | |
 | --- | --- |
+| **Model** | |
 | [Modeling](docs/modeling.md) | node and edge types, the file layout, writing a model |
-| [Commands](docs/commands.md) | every CLI command, narrowed views, `impact` |
+| [Scaffold](docs/scaffold.md) | drafting a model from existing code |
+| **Verify** | |
 | [Checking](docs/checking.md) | `validate` vs `check`, the lanes, flags that say "deliberately" |
 | [Rules](docs/rules.md) | every rule and why it exists (generated) |
+| [Behaviour](docs/behaviour.md) | state, refusal conditions and effects on an aggregate, checked over every reachable state; Quint export |
+| **Map** | |
+| [Commands](docs/commands.md) | every CLI command, narrowed views, `impact` |
+| [MCP](docs/mcp.md) | the server, client setup, its tools |
+| **Core** | |
 | [Surfaces](docs/surfaces.md) | backends, CLIs and agent tools, the parity lane |
-| [Behaviour](docs/behaviour.md) | state, refusal conditions and effects on an aggregate, checked over every reachable state |
 | [Contract](docs/contract.md) | the model as TypeScript, Swift or Dart types, so the compiler holds the code to it |
 | [Verify](docs/verify.md) | drift between model and code, contracts across codebases |
-| [Scaffold](docs/scaffold.md) | drafting a model from existing code |
-| [MCP](docs/mcp.md) | the server, client setup, its tools |
 | [Examples](examples/) | complete models, each with what `check` says |
 
 The landing page at <https://igoriuz.github.io/eventgraph> has a live viewer.

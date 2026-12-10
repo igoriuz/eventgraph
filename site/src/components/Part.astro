@@ -1,0 +1,44 @@
+---
+/** A section that explains one part of eventgraph around one diagram from public/diagrams. */
+interface Props {
+  id: string;
+  rail: string;
+  railNote: string;
+  title: string;
+  diagram: string;
+  alt: string;
+}
+const { id, rail, railNote, title, diagram, alt } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<section class="band" id={id}>
+  <div class="band-inner">
+    <p class="rail"><b>{rail}</b>{railNote}</p>
+    <div>
+      <h2>{title}</h2>
+      <div class="text"><slot /></div>
+      <figure class="diagram">
+        <img src={`${base}/diagrams/${diagram}.svg`} alt={alt} width="1000" loading="lazy" />
+      </figure>
+      <slot name="after" />
+    </div>
+  </div>
+</section>
+
+<style>
+  .text :global(p:first-child) {
+    font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.25rem);
+    color: var(--ink-soft);
+  }
+
+  .diagram {
+    margin: 2rem 0 0;
+  }
+
+  .diagram img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+</style>

@@ -1,6 +1,7 @@
 # eventgraph-core
 
-The graph model, completeness rules and source scaffolding behind the
+The graph model, completeness rules, bounded model checker, contract generator
+and source scaffolding behind the
 [`eventgraph-cli`](https://www.npmjs.com/package/eventgraph-cli) CLI. Install the CLI
 unless you are building your own tooling on top of the model.
 
@@ -12,7 +13,9 @@ What lives here:
 
 - `EventGraph` — the in-memory graph, plus `QueryEngine`
 - `validateGraph` — shape: are node and edge types legal for the preset?
-- `checkGraph` — completeness, in six lanes (bootstrap, structure, ux, backend, parity, platform)
+- `checkGraph` — completeness and behaviour, in seven lanes (bootstrap, structure, ux, backend,
+  behaviour, parity, platform); the behaviour lane walks every reachable state of aggregates
+  that declare `state`
 - `scaffold` — extracts a partial model from real source: React Router, SpacetimeDB, Dart,
   commander subcommands, MCP tools
 - `verifyImplementations` / `verifyRejectionHandling` / `verifyCliOffers` — do
