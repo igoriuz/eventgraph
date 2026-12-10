@@ -1,6 +1,6 @@
 import type { GraphNode } from './schema.js';
 import type { EventGraph } from './graph.js';
-import { lookupId } from './projections.js';
+import { requireId } from './projections.js';
 
 interface QueryFilter {
   type?: string;
@@ -22,19 +22,16 @@ export class QueryEngine {
     if (filter.path) {
       const fromId = this.resolveNodeId(filter.path.from);
       const toId = this.resolveNodeId(filter.path.to);
-      if (!fromId || !toId) return [];
       return this.graph.findPath(fromId, toId) ?? [];
     }
 
     if (filter.downstream) {
       const nodeId = this.resolveNodeId(filter.downstream);
-      if (!nodeId) return [];
       return this.graph.getDownstream(nodeId);
     }
 
     if (filter.upstream) {
       const nodeId = this.resolveNodeId(filter.upstream);
-      if (!nodeId) return [];
       return this.graph.getUpstream(nodeId);
     }
 
@@ -74,6 +71,10 @@ export class QueryEngine {
         );
       }
 
+      if (looksLikeFilter && part.length === looksLikeFilter[0].length) {
+        throw new Error(`"${part}" needs a value, e.g. ${looksLikeFilter[0]}event`);
+      }
+
       if (part.startsWith('type:')) {
         filter.type = part.substring(5);
       } else if (part.startsWith('context:')) {
@@ -85,9 +86,8 @@ export class QueryEngine {
       } else if (part.startsWith('path:')) {
         const pathExpr = part.substring(5);
         const [from, to] = pathExpr.split('..');
-        if (from && to) {
-          filter.path = { from, to };
-        }
+        if (!from || !to) throw new Error(`path needs two ids: "path:<from>..<to>", got "${part}"`);
+        filter.path = { from, to };
       } else if (part.length > 0) {
         filter.text = (filter.text ? filter.text + ' ' : '') + part;
       }
@@ -98,8 +98,6 @@ export class QueryEngine {
 
   /** An unknown id is an error: an empty answer would read as "nothing is connected". */
   private resolveNodeId(id: string): string {
-    const found = lookupId(this.graph, id);
-    if (!found) throw new Error(`unknown node "${id}"`);
-    return found;
+    return requireId(this.graph, id);
   }
 }

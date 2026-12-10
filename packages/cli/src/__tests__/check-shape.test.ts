@@ -33,6 +33,12 @@ describe('check on a model with shape errors', () => {
     expect(json.shape).toEqual([expect.objectContaining({ type: 'dangling-edge' })]);
   });
 
+  it('fails on errors even when --next shows none of them', () => {
+    const result = tryCli('check --next 0', { cwd: setup() });
+    expect(result.status).toBe(1);
+    expect(result.stdout).not.toContain('✓');
+  });
+
   it('prints the version from package.json', () => {
     const pkg = JSON.parse(readFileSync(join(import.meta.dirname, '..', '..', 'package.json'), 'utf-8'));
     expect(execCli('--version', { cwd: setup() }).trim()).toBe(pkg.version);

@@ -3,7 +3,7 @@ import {
   loadProject,
   removeNode,
   contextsWithEdgesOf,
-  lookupId,
+  requireId,
   titleise,
   generateYamlDiff,
   analyzeImpact,
@@ -144,6 +144,7 @@ export function createWriteTools(projectDir: string) {
 
     eventgraph_add_node: tool({
       description: 'Add one node to the architecture graph. For more than a few, or to change an existing node, use eventgraph_apply.',
+      annotations: { destructiveHint: false },
       input: {
         context: z.string().describe('Bounded context name'),
         id: z.string().describe('Node ID (kebab-case)'),
@@ -165,6 +166,7 @@ export function createWriteTools(projectDir: string) {
     }),
 
     eventgraph_add_edge: tool({
+      annotations: { destructiveHint: false },
       description:
         'Add one edge. It is stored in the given context; name a node of another context by its qualified id (payments.refunded). The preset decides which types an edge may connect; an illegal edge is refused as invalid.',
       input: {
@@ -183,14 +185,13 @@ export function createWriteTools(projectDir: string) {
       input: { nodeId: z.string().describe('Node id to remove, bare or qualified') },
       run: write(({ nodeId }, mode) => {
         const { graph, config } = open();
-        let qualified: string | undefined;
+        let qualified: string;
         try {
-          qualified = lookupId(graph, nodeId);
+          qualified = requireId(graph, nodeId);
         } catch (error) {
           return refused((error as Error).message);
         }
-        const node = qualified ? graph.getNode(qualified) : undefined;
-        if (!qualified || !node) return refused(`Node not found: ${nodeId}`);
+        const node = graph.getNode(qualified)!;
 
         if (mode === 'prompt') {
           const impact = analyzeImpact(graph, qualified);
@@ -214,6 +215,7 @@ export function createWriteTools(projectDir: string) {
      */
     eventgraph_init_context: tool({
       description: 'Create an empty bounded context (its own model file). eventgraph_apply also creates contexts it does not know.',
+      annotations: { destructiveHint: false },
       input: { name: z.string().describe('Context name: letters, digits, "-" and "_"') },
       run: write(({ name }, mode) => {
         if (open().config.contexts.includes(name)) return refused(`Context "${name}" already exists.`);

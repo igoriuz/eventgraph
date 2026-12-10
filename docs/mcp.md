@@ -16,7 +16,7 @@ Tools. Answers are compact JSON; read tools are marked read-only.
 
 | Tool | Does |
 | --- | --- |
-| `eventgraph_check` | shape errors, then what is missing or broken, most pressing first; 10 by default (`limit: 0` for all), filter by `node` or `context`; each rule's hint once in `hints` |
+| `eventgraph_check` | shape errors, then what is missing or broken, most pressing first; 10 by default (`limit: 0` for all), filter by `node` or `context`; each rule's hint once in `hints`; `ok` and `total` speak for the whole model or lane |
 | `eventgraph_rules` | why one rule exists, or the rule ids per lane |
 | `eventgraph_validate` · `eventgraph_verify` | shape only · the model against the code |
 | `eventgraph_query` · `eventgraph_impact` | nodes by filter · what a change reaches; id, type and label per node, `full: true` for whole nodes |

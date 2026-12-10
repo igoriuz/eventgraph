@@ -326,9 +326,10 @@ export function removeNodeFromDocument(doc: Document, nodeId: string): void {
  * node of another context by its qualified id, so removing a node means asking
  * every other context too.
  */
-export function removeEdgesFromDocument(doc: Document, isRemoved: (id: string) => boolean): void {
+export function removeEdgesFromDocument(doc: Document, isRemoved: (id: string) => boolean): number {
   const edges = doc.get('edges');
-  if (!isMap(edges)) return;
+  if (!isMap(edges)) return 0;
+  let removed = 0;
 
   const matches = (id: unknown) => typeof id === 'string' && isRemoved(id);
 
@@ -336,11 +337,13 @@ export function removeEdgesFromDocument(doc: Document, isRemoved: (id: string) =
     if (!isMap(byType.value)) continue;
     for (const bySource of [...byType.value.items]) {
       if (matches(bySource.key?.toString())) {
+        removed += isSeq(bySource.value) ? bySource.value.items.length : 1;
         byType.value.delete(bySource.key);
         continue;
       }
       if (!isSeq(bySource.value)) continue;
       const kept = (bySource.value.toJSON() as string[]).filter(t => !matches(t));
+      removed += bySource.value.items.length - kept.length;
       if (kept.length === 0) byType.value.delete(bySource.key);
       else if (kept.length !== bySource.value.items.length) {
         const seq = doc.createNode(kept) as YAMLSeq;
@@ -350,4 +353,5 @@ export function removeEdgesFromDocument(doc: Document, isRemoved: (id: string) =
     }
     if (byType.value.items.length === 0) edges.delete(byType.key);
   }
+  return removed;
 }

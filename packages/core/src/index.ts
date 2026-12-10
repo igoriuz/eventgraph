@@ -67,6 +67,7 @@ export {
   neighbourhood,
   resolveId,
   lookupId,
+  requireId,
   type Slice,
 } from './projections.js';
 export { analyzeImpact, type ImpactResult, type ImpactOptions } from './impact.js';

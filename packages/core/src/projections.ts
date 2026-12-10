@@ -38,6 +38,13 @@ export function lookupId(graph: EventGraph, id: string): string | undefined {
   return candidates[0];
 }
 
+/** A bare or qualified id that must name exactly one node; anything else is an error, never an empty answer. */
+export function requireId(graph: EventGraph, id: string): string {
+  const found = lookupId(graph, id);
+  if (!found) throw new Error(`unknown node "${id}"`);
+  return found;
+}
+
 export interface Slice {
   event: GraphNode;
   /** Who sets it in motion, and where. */
@@ -60,9 +67,8 @@ export interface Slice {
  * stays workable as it grows: you never maintain the board, you ask for it.
  */
 export function slice(graph: EventGraph, eventId: string): Slice {
-  const id = resolveId(graph, eventId);
-  const event = id ? graph.getNode(id) : undefined;
-  if (!event) throw new Error(`unknown node "${eventId}"`);
+  const id = requireId(graph, eventId);
+  const event = graph.getNode(id)!;
   if (event.type !== 'event') throw new Error(`"${eventId}" is a ${event.type}, slice expects an event`);
 
   const incoming = (type: string) =>
@@ -115,9 +121,8 @@ export function slice(graph: EventGraph, eventId: string): Slice {
 
 /** Every event belonging to an aggregate, lifecycle-ending ones last. */
 export function lifecycle(graph: EventGraph, aggregateId: string): GraphNode[] {
-  const id = resolveId(graph, aggregateId);
-  const aggregate = id ? graph.getNode(id) : undefined;
-  if (!aggregate) throw new Error(`unknown node "${aggregateId}"`);
+  const id = requireId(graph, aggregateId);
+  const aggregate = graph.getNode(id)!;
   if (aggregate.type !== 'aggregate') {
     throw new Error(`"${aggregateId}" is a ${aggregate.type}, lifecycle expects an aggregate`);
   }
@@ -153,8 +158,7 @@ export function subgraph(graph: EventGraph, ids: Iterable<string>): EventGraph {
 
 /** Ids within `depth` undirected hops of `startId`, including it. */
 export function neighbourhood(graph: EventGraph, startId: string, depth = 1): Set<string> {
-  const start = resolveId(graph, startId);
-  if (!start) throw new Error(`unknown node "${startId}"`);
+  const start = requireId(graph, startId);
 
   const seen = new Set([start]);
   let frontier = [start];

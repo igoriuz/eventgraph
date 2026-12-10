@@ -46,6 +46,14 @@ describe('MCP answers', () => {
       expect(await createReadTools(dir).eventgraph_validate.run({})).toEqual({ valid: true, errors: [] });
     });
 
+    it('leaves a context alone that holds no edge to the node, whatever its formatting', async () => {
+      setup('auto', { ...TWO, c: 'context: c\nnodes:\n  other:   {type: policy,   idempotent: true}\nedges: {}\n' });
+      const before = file('c');
+      const result = await createWriteTools(dir).eventgraph_remove_node.run({ nodeId: 'a.placed' });
+      expect(result).toEqual({ status: 'applied', contexts: ['a', 'b'] });
+      expect(file('c')).toBe(before);
+    });
+
     it('shows the change to every file it touches in prompt mode', async () => {
       setup('prompt', TWO);
       const before = file('b');
@@ -72,6 +80,16 @@ describe('MCP answers', () => {
       await expect(read.eventgraph_impact.run({ nodeId: 'nope' })).rejects.toThrow('unknown node "nope"');
       await expect(read.eventgraph_query.run({ expr: 'downstream:nope' })).rejects.toThrow('unknown node "nope"');
     });
+
+    it('query refuses a filter without a value and a path without two ends', async () => {
+      const read = createReadTools(dir);
+      await expect(read.eventgraph_query.run({ expr: 'downstream:' })).rejects.toThrow('needs a value');
+      await expect(read.eventgraph_query.run({ expr: 'path:placed' })).rejects.toThrow('path needs two ids');
+    });
+
+    it('check refuses an unknown context', async () => {
+      await expect(createReadTools(dir).eventgraph_check.run({ context: 'nope' })).rejects.toThrow('unknown context "nope"');
+    });
   });
 
   describe('eventgraph_check', () => {
@@ -89,12 +107,14 @@ describe('MCP answers', () => {
 
       const first = await check.run({});
       expect(first.findings).toHaveLength(10);
-      expect(first.remaining).toBeGreaterThan(10);
+      expect(first.total).toBeGreaterThan(10);
       for (const f of first.findings) expect(f).not.toHaveProperty('hint');
       expect(Object.keys(first.hints).sort()).toEqual([...new Set(first.findings.map(f => f.rule))].sort());
 
-      expect((await check.run({ limit: 0 })).findings).toHaveLength(first.remaining);
+      expect((await check.run({ limit: 0 })).findings).toHaveLength(first.total);
       const one = await check.run({ node: 'e3', limit: 0 });
+      // ok speaks for the model, not for the filtered view.
+      expect(one.ok).toBe(first.ok);
       expect(one.findings.length).toBeGreaterThan(0);
       expect(one.findings.every(f => f.node === 'a.e3')).toBe(true);
     });
@@ -125,14 +145,22 @@ describe('MCP answers', () => {
   });
 
   describe('eventgraph_traces', () => {
+    it('refuses a path outside the project and a locked project', async () => {
+      setup('auto', TWO);
+      const traces = createMetaTools(dir).eventgraph_traces;
+      await expect(traces.run({ aggregate: 'order', output: '../escaped.json' })).rejects.toThrow('must stay inside');
+      writeFileSync(join(dir, 'eventgraph.yaml'), readFileSync(join(dir, 'eventgraph.yaml'), 'utf-8').replace('write: auto', 'write: locked'));
+      await expect(traces.run({ aggregate: 'order', output: 'x.json' })).rejects.toThrow('locked');
+    });
+
     it('writes the replay table to a file and answers with counts', async () => {
       setup('auto', {
         a: 'context: a\nnodes:\n  user: { type: actor }\n  lamp: { type: aggregate, immortal: true, state: { on: [false, true] }, initial: { on: false } }\n  switch-on: { type: command, rejects: { ALREADY_ON: on == true } }\n  switched-on: { type: event, effect: { on: true } }\nedges:\n  issues: { user: [switch-on] }\n  produces: { switch-on: [switched-on] }\n  acts-on: { switch-on: [lamp] }\n  belongs-to: { switched-on: [lamp] }\n',
       });
-      const result = await createMetaTools(dir).eventgraph_traces.run({ aggregate: 'lamp', output: 'lamp.traces.json' });
+      const result = await createMetaTools(dir).eventgraph_traces.run({ aggregate: 'lamp', output: 'tests/lamp.traces.json' });
       expect(result).toMatchObject({ aggregate: 'a.lamp', states: 2, transitions: 2 });
-      expect(existsSync(join(root, 'lamp.traces.json'))).toBe(true);
-      expect(JSON.parse(readFileSync(join(root, 'lamp.traces.json'), 'utf-8')).aggregate).toBe('a.lamp');
+      expect(existsSync(join(root, 'tests', 'lamp.traces.json'))).toBe(true);
+      expect(JSON.parse(readFileSync(join(root, 'tests', 'lamp.traces.json'), 'utf-8')).aggregate).toBe('a.lamp');
     });
   });
 });

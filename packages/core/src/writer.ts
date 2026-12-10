@@ -53,8 +53,12 @@ export function contextsWithEdgesOf(projectDir: string, contexts: string[], qual
   const own = qualified.split('.')[0];
   return contexts.filter(c => {
     if (c === own) return false;
-    const before = readContextFile(projectDir, c);
-    return editContextDocument(before, doc => removeEdgesFromDocument(doc, id => id === qualified)) !== before;
+    // Counted, not compared: a file not in canonical form would differ after any round trip.
+    let removed = 0;
+    editContextDocument(readContextFile(projectDir, c), doc => {
+      removed = removeEdgesFromDocument(doc, id => id === qualified);
+    });
+    return removed > 0;
   });
 }
 
