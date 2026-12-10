@@ -161,7 +161,7 @@ describe('a write is visible to the next call', () => {
     });
 
     const found = await read.eventgraph_query.run({ expr: 'type:event' });
-    expect(found.nodes.map(n => n.id)).toEqual(['order-placed']);
+    expect(found.nodes.map(n => n.id)).toEqual(['payments.order-placed']);
     expect((await read.eventgraph_get_node.run({ nodeId: 'payments.order-placed' })).node).not.toBeNull();
   });
 
@@ -176,7 +176,7 @@ describe('a write is visible to the next call', () => {
     );
 
     const found = await read.eventgraph_query.run({ expr: 'type:aggregate' });
-    expect(found.nodes.map(n => n.id)).toEqual(['order']);
+    expect(found.nodes.map(n => n.id)).toEqual(['payments.order']);
   });
 
   it('picks up a change to agent.write without a restart', async () => {

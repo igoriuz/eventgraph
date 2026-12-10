@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { checkGraph, LANES, loadPreset, ruleCatalog, unknownRuleIds, type Finding, type Lane } from 'eventgraph-core';
+import { checkGraph, LANES, loadPreset, ruleCatalog, unknownRuleIds, validateGraph, type Finding, type Lane } from 'eventgraph-core';
 import { loadOrFail, presetsDir } from '../util.js';
 
 function print(findings: Finding[], total: number): void {
@@ -30,6 +30,10 @@ export function registerCheckCommand(program: Command): void {
       const { graph, config } = loadOrFail();
       const preset = loadPreset(config.preset, presetsDir());
 
+      // Shape comes first: a model validate rejects is not complete, whatever the rules say.
+      const shape = validateGraph(graph, preset).map(e => ({ type: e.type, message: e.message }));
+      if (!opts.json) for (const e of shape) console.log(`✗ shape  ${e.message}  [${e.type}]\n`);
+
       const unknown = unknownRuleIds(preset);
       if (unknown.length > 0) {
         console.error(`Warning: preset "${preset.name}" names unimplemented rules: ${unknown.join(', ')}`);
@@ -39,27 +43,32 @@ export function registerCheckCommand(program: Command): void {
           `Preset "${preset.name}" declares no completeness rules, so there is nothing to check beyond shape.\n` +
             `Run "eventgraph validate" for shape, or switch to a preset that defines rules.`
         );
-        process.exit(0);
+        process.exitCode = shape.length > 0 ? 1 : 0;
+        return;
       }
 
-      let findings = checkGraph(graph, preset, { lane });
+      const all = checkGraph(graph, preset, { lane });
+      // Decided before --next cuts the list: the verdict is about the model, not the excerpt.
+      const ok = shape.length === 0 && all.every(f => f.severity !== 'error');
       const total = graph.getAllNodes().length;
+      let findings = all;
 
       if (opts.next) {
         const limit = opts.next === true ? 3 : Number(opts.next);
-        findings = findings.slice(0, Number.isFinite(limit) ? limit : 3);
+        findings = all.slice(0, Number.isFinite(limit) ? limit : 3);
       }
 
       if (opts.json) {
-        console.log(JSON.stringify({ ok: findings.every(f => f.severity !== 'error'), nodes: total, findings }, null, 2));
-      } else if (findings.length === 0) {
+        console.log(JSON.stringify({ ok, nodes: total, shape, findings }, null, 2));
+      } else if (all.length === 0 && shape.length === 0) {
         console.log(`✓ ${total} nodes, no findings`);
       } else {
         print(findings, total);
+        if (findings.length < all.length) console.log(`(${all.length - findings.length} more not shown)`);
       }
 
       // exitCode, not exit(): exiting at once cuts output still on its way through a pipe.
-      process.exitCode = findings.some(f => f.severity === 'error') ? 1 : 0;
+      process.exitCode = ok ? 0 : 1;
     });
 
   program

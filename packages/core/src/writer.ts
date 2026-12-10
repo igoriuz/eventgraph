@@ -6,6 +6,7 @@ import {
   addEdgeToDocument,
   editContextDocument,
   parseContextModel,
+  removeEdgesFromDocument,
   removeNodeFromDocument,
   setNodeInDocument,
   stringifyContextModel,
@@ -47,6 +48,32 @@ export function removeNodeFromContext(projectDir: string, contextName: string, n
   editContextFile(projectDir, contextName, doc => removeNodeFromDocument(doc, nodeId));
 }
 
+/** The contexts other than the node's own whose edges name it (by its qualified id). */
+export function contextsWithEdgesOf(projectDir: string, contexts: string[], qualified: string): string[] {
+  const own = qualified.split('.')[0];
+  return contexts.filter(c => {
+    if (c === own) return false;
+    // Counted, not compared: a file not in canonical form would differ after any round trip.
+    let removed = 0;
+    editContextDocument(readContextFile(projectDir, c), doc => {
+      removed = removeEdgesFromDocument(doc, id => id === qualified);
+    });
+    return removed > 0;
+  });
+}
+
+/**
+ * Removes a node with every edge to or from it, in its own context and in every
+ * other one, so the model stays valid. Returns the contexts it changed.
+ */
+export function removeNode(projectDir: string, contexts: string[], qualified: string): string[] {
+  const [own, id] = qualified.split('.') as [string, string];
+  const others = contextsWithEdgesOf(projectDir, contexts, qualified);
+  removeNodeFromContext(projectDir, own, id);
+  for (const c of others) editContextFile(projectDir, c, doc => removeEdgesFromDocument(doc, e => e === qualified));
+  return [own, ...others];
+}
+
 /** Rewrites a context in compact form, dropping any legacy list shape. */
 export function rewriteContextCompact(projectDir: string, contextName: string): ContextModel {
   const model = parseContextModel(parseYaml(readContextFile(projectDir, contextName)));
@@ -58,6 +85,8 @@ export interface DiffChanges {
   addNodes?: ContextModelNode[];
   addEdges?: GraphEdge[];
   removeNodes?: string[];
+  /** Qualified ids whose edges go from this context (the node itself lives elsewhere). */
+  removeEdgesOf?: string[];
 }
 
 /** The edit as a unified-ish diff, for the `prompt` agent write mode. */
@@ -71,6 +100,7 @@ export function generateYamlDiff(
     for (const node of changes.addNodes ?? []) setNodeInDocument(doc, node);
     for (const edge of changes.addEdges ?? []) addEdgeToDocument(doc, edge);
     for (const nodeId of changes.removeNodes ?? []) removeNodeFromDocument(doc, nodeId);
+    for (const gone of changes.removeEdgesOf ?? []) removeEdgesFromDocument(doc, id => id === gone);
   });
 
   const beforeLines = before.split('\n');

@@ -2,7 +2,7 @@
 
 `validate` asks whether the graph has a legal shape: known node, edge and `kind` types, edges between types the preset allows.
 
-`check` asks whether it is complete. Completeness rules need a preset that fixes the vocabulary, so they are opt-in per preset via a `rules:` key. A preset without one keeps shape-only validation.
+`check` asks whether it is complete. It runs `validate` first and reports its errors as `✗ shape` (JSON: `shape`); a model with shape errors is never ok. Completeness rules need a preset that fixes the vocabulary, so they are opt-in per preset via a `rules:` key. A preset without one keeps shape-only validation.
 
 ## Lanes
 

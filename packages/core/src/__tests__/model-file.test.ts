@@ -197,10 +197,18 @@ describe('document edits', () => {
   });
 
   it('matches a qualified target when removing', () => {
-    const source = `context: c\nnodes:\n  a: { type: command }\nedges:\n  produces:\n    a: [other.b, c]\n`;
+    const source = `context: c\nnodes:\n  a: { type: command }\nedges:\n  produces:\n    a: [c.b, c]\n`;
     const after = editContextDocument(source, doc => removeNodeFromDocument(doc, 'b'));
     expect(parseContextModel(parseYaml(after)).edges).toEqual([
       { from: 'a', to: 'c', type: 'produces' },
+    ]);
+  });
+
+  it('keeps an edge to a node of the same id in another context', () => {
+    const source = `context: c\nnodes:\n  a: { type: command }\n  b: { type: event }\nedges:\n  produces:\n    a: [other.b, b]\n`;
+    const after = editContextDocument(source, doc => removeNodeFromDocument(doc, 'b'));
+    expect(parseContextModel(parseYaml(after)).edges).toEqual([
+      { from: 'a', to: 'other.b', type: 'produces' },
     ]);
   });
 

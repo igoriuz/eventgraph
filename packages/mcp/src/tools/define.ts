@@ -13,6 +13,8 @@ import type { z } from 'zod';
  */
 export interface Tool<Shape extends z.ZodRawShape = z.ZodRawShape, Result = unknown> {
   description: string;
+  /** Read tools never change a file; a client may run them without asking and in parallel. */
+  annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
   input: Shape;
   run(input: z.infer<z.ZodObject<Shape>>): Promise<Result>;
 }

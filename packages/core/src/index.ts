@@ -48,6 +48,8 @@ export {
   setNodeInDocument,
   addEdgeToDocument,
   removeNodeFromDocument,
+  removeEdgesFromDocument,
+  titleise,
 } from './model-file.js';
 export {
   applyModels,
@@ -65,6 +67,7 @@ export {
   neighbourhood,
   resolveId,
   lookupId,
+  requireId,
   type Slice,
 } from './projections.js';
 export { analyzeImpact, type ImpactResult, type ImpactOptions } from './impact.js';
@@ -106,7 +109,7 @@ export { checkSemantics } from './semantics/check.js';
 export type { SemanticsReport, SemanticsFinding } from './semantics/check.js';
 export type { SemanticsSpec, Step } from './semantics/explore.js';
 export { behaviourOf } from './semantics/from-graph.js';
-export { replayTable } from './semantics/traces.js';
+export { replayTable, replayTableJson, behaviourSpecFor } from './semantics/traces.js';
 export { renderQuint } from './semantics/quint.js';
 export { contractModel, type ContractModel } from './codegen/contract-model.js';
 export { renderTypeScript } from './codegen/typescript.js';
@@ -117,6 +120,8 @@ export {
   addNodeToContext,
   addEdgeToContext,
   removeNodeFromContext,
+  removeNode,
+  contextsWithEdgesOf,
   rewriteContextCompact,
   generateYamlDiff,
   type DiffChanges,

@@ -1,4 +1,7 @@
+import type { EventGraph } from '../graph.js';
+import { lookupId } from '../projections.js';
 import { explore, type SemanticsSpec } from './explore.js';
+import { behaviourOf } from './from-graph.js';
 import type { State } from './expr.js';
 
 /**
@@ -51,4 +54,26 @@ export function replayTable(spec: SemanticsSpec): ReplayTable {
     }
   }
   return { events: Object.keys(spec.events), states: keys.map(k => run.states.get(k)!), reachedBy, transitions };
+}
+
+/** The checked behaviour of one aggregate; throws with why there is none. */
+export function behaviourSpecFor(graph: EventGraph, aggregate: string): { id: string; spec: SemanticsSpec } {
+  const id = lookupId(graph, aggregate);
+  const behaviour = id ? behaviourOf(graph).find(b => b.members.includes(graph.getNode(id)!)) : undefined;
+  if (!id || !behaviour) throw new Error(`"${aggregate}" is not an aggregate with state. See docs/behaviour.md.`);
+  if (!behaviour.spec) {
+    throw new Error(`the behaviour of "${aggregate}" is incomplete; run "eventgraph check --lane behaviour".`);
+  }
+  return { id, spec: behaviour.spec };
+}
+
+/** The replay table as JSON, one state or transition per line: diffable when the model changes, small enough to commit. */
+export function replayTableJson(aggregate: string, table: ReplayTable): string {
+  return '{\n' + [
+    '"aggregate": ' + JSON.stringify(aggregate),
+    '"events": ' + JSON.stringify(table.events),
+    '"states": [\n' + table.states.map(s => JSON.stringify(s)).join(',\n') + '\n]',
+    '"reachedBy": ' + JSON.stringify(table.reachedBy),
+    '"transitions": [\n' + table.transitions.map(t => JSON.stringify(t)).join(',\n') + '\n]',
+  ].join(',\n') + '\n}\n';
 }

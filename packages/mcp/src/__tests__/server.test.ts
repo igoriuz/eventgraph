@@ -47,6 +47,21 @@ describe('MCP server over stdio', () => {
     }
   });
 
+  it('marks read tools read-only and the destructive one destructive', async () => {
+    const tools = (await client.listTools()).tools;
+    const hints = (name: string) => tools.find(t => t.name === name)?.annotations;
+    expect(hints('eventgraph_query')).toMatchObject({ readOnlyHint: true });
+    expect(hints('eventgraph_check')).toMatchObject({ readOnlyHint: true });
+    expect(hints('eventgraph_remove_node')).toMatchObject({ destructiveHint: true });
+    expect(hints('eventgraph_apply')?.readOnlyHint).not.toBe(true);
+  });
+
+  it('answers in compact JSON', async () => {
+    const result = await client.callTool({ name: 'eventgraph_list_contexts', arguments: {} });
+    const text = (result.content as Array<{ text: string }>)[0]!.text;
+    expect(text).toBe(JSON.stringify(JSON.parse(text)));
+  });
+
   it('eventgraph_apply takes a model and its options through the protocol', async () => {
     const result = await client.callTool({
       name: 'eventgraph_apply',

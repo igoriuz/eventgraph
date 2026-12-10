@@ -35,7 +35,7 @@ const RESERVED = new Set(['type', 'label', 'src']);
 /** How wide an inlined node may get before it earns its own lines. */
 const FLOW_WIDTH = 80;
 
-function titleise(id: string): string {
+export function titleise(id: string): string {
   return id
     .split('-')
     .filter(Boolean)
@@ -317,22 +317,33 @@ export function addEdgeToDocument(doc: Document, edge: GraphEdge): void {
 /** Removes a node and every edge touching it, by local or qualified id. */
 export function removeNodeFromDocument(doc: Document, nodeId: string): void {
   doc.deleteIn(['nodes', nodeId]);
+  const context = doc.get('context');
+  removeEdgesFromDocument(doc, id => id === nodeId || id === `${String(context)}.${nodeId}`);
+}
 
+/**
+ * Drops every edge whose source or target the predicate matches. Edges name a
+ * node of another context by its qualified id, so removing a node means asking
+ * every other context too.
+ */
+export function removeEdgesFromDocument(doc: Document, isRemoved: (id: string) => boolean): number {
   const edges = doc.get('edges');
-  if (!isMap(edges)) return;
+  if (!isMap(edges)) return 0;
+  let removed = 0;
 
-  const matches = (id: unknown) =>
-    typeof id === 'string' && (id === nodeId || id.split('.').pop() === nodeId);
+  const matches = (id: unknown) => typeof id === 'string' && isRemoved(id);
 
   for (const byType of [...edges.items]) {
     if (!isMap(byType.value)) continue;
     for (const bySource of [...byType.value.items]) {
       if (matches(bySource.key?.toString())) {
+        removed += isSeq(bySource.value) ? bySource.value.items.length : 1;
         byType.value.delete(bySource.key);
         continue;
       }
       if (!isSeq(bySource.value)) continue;
       const kept = (bySource.value.toJSON() as string[]).filter(t => !matches(t));
+      removed += bySource.value.items.length - kept.length;
       if (kept.length === 0) byType.value.delete(bySource.key);
       else if (kept.length !== bySource.value.items.length) {
         const seq = doc.createNode(kept) as YAMLSeq;
@@ -342,4 +353,5 @@ export function removeNodeFromDocument(doc: Document, nodeId: string): void {
     }
     if (byType.value.items.length === 0) edges.delete(byType.key);
   }
+  return removed;
 }

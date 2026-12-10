@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import {
   loadProject,
-  removeNodeFromContext,
+  removeNode,
+  contextsWithEdgesOf,
+  requireId,
+  titleise,
   generateYamlDiff,
   analyzeImpact,
   applyModels,
@@ -28,7 +31,7 @@ type Change = Omit<ContextChange, 'model'>;
  * - `invalid` — the model would not be valid afterwards; nothing was written.
  */
 export type WriteResult =
-  | { status: 'applied'; changes?: Change[] }
+  | { status: 'applied'; changes?: Change[]; contexts?: string[] }
   | { status: 'planned'; changes: Change[] }
   | { status: 'proposed'; pendingDiff: string; changes?: Change[] }
   | { status: 'refused'; error: string }
@@ -141,11 +144,12 @@ export function createWriteTools(projectDir: string) {
 
     eventgraph_add_node: tool({
       description: 'Add one node to the architecture graph. For more than a few, or to change an existing node, use eventgraph_apply.',
+      annotations: { destructiveHint: false },
       input: {
         context: z.string().describe('Bounded context name'),
         id: z.string().describe('Node ID (kebab-case)'),
         type: z.string().describe('Node type (command, event, read-model, etc.)'),
-        label: z.string().describe('Human-readable label'),
+        label: z.string().optional().describe('Human-readable label (default: derived from the id)'),
         data: z
           .record(z.string(), z.unknown())
           .optional()
@@ -157,38 +161,51 @@ export function createWriteTools(projectDir: string) {
         if (open().graph.getNode(`${context}.${id}`)) {
           return refused(`Node ${context}.${id} already exists. To change it, pass the whole node to eventgraph_apply.`);
         }
-        return edit(context, { addNodes: [{ id, type, label, ...(data ? { data } : {}) }] }, mode);
+        return edit(context, { addNodes: [{ id, type, label: label ?? titleise(id), ...(data ? { data } : {}) }] }, mode);
       }),
     }),
 
     eventgraph_add_edge: tool({
-      description: 'Create an edge between two nodes',
+      annotations: { destructiveHint: false },
+      description:
+        'Add one edge. It is stored in the given context; name a node of another context by its qualified id (payments.refunded). The preset decides which types an edge may connect; an illegal edge is refused as invalid.',
       input: {
         context: z.string().describe('Context to add the edge to'),
-        from: z.string().describe('Source node ID'),
-        to: z.string().describe('Target node ID'),
+        from: z.string().describe('Source node id, qualified when it lives in another context'),
+        to: z.string().describe('Target node id, qualified when it lives in another context'),
         type: z.string().describe('Edge type (produces, projects-to, triggers, reads, offers, …)'),
       },
       run: write(({ context, from, to, type }, mode) => edit(context, { addEdges: [{ from, to, type }] }, mode)),
     }),
 
     eventgraph_remove_node: tool({
-      description: 'Remove a node (shows impact warning first)',
-      input: { nodeId: z.string().describe('Qualified node ID to remove') },
+      description:
+        'Remove a node with every edge to or from it, in every context, so the model stays valid. In prompt mode returns the diff of each file it would change, with the impact.',
+      annotations: { destructiveHint: true },
+      input: { nodeId: z.string().describe('Node id to remove, bare or qualified') },
       run: write(({ nodeId }, mode) => {
-        const { graph } = open();
-        const node = graph.getNode(nodeId);
-        if (!node) return refused(`Node not found: ${nodeId}`);
+        const { graph, config } = open();
+        let qualified: string;
+        try {
+          qualified = requireId(graph, nodeId);
+        } catch (error) {
+          return refused((error as Error).message);
+        }
+        const node = graph.getNode(qualified)!;
 
         if (mode === 'prompt') {
-          const impact = analyzeImpact(graph, nodeId);
-          const warning = `Removing ${nodeId} affects ${impact.totalAffected} downstream nodes (risk: ${impact.risk})`;
-          const diff = generateYamlDiff(projectDir, node.context, { removeNodes: [node.id] });
-          return { status: 'proposed', pendingDiff: `${warning}\n\n${diff}` };
+          const impact = analyzeImpact(graph, qualified);
+          const warning = `Removing ${qualified} affects ${impact.totalAffected} downstream nodes (risk: ${impact.risk})`;
+          const diffs = [
+            generateYamlDiff(projectDir, node.context, { removeNodes: [node.id] }),
+            ...contextsWithEdgesOf(projectDir, config.contexts, qualified).map(c =>
+              generateYamlDiff(projectDir, c, { removeEdgesOf: [qualified] }),
+            ),
+          ];
+          return { status: 'proposed', pendingDiff: `${warning}\n\n${diffs.join('\n\n')}` };
         }
 
-        removeNodeFromContext(projectDir, node.context, node.id);
-        return { status: 'applied' };
+        return { status: 'applied', contexts: removeNode(projectDir, config.contexts, qualified) };
       }),
     }),
 
@@ -197,7 +214,8 @@ export function createWriteTools(projectDir: string) {
      * an existing context is never replaced by an empty one.
      */
     eventgraph_init_context: tool({
-      description: 'Create a new bounded context',
+      description: 'Create an empty bounded context (its own model file). eventgraph_apply also creates contexts it does not know.',
+      annotations: { destructiveHint: false },
       input: { name: z.string().describe('Context name: letters, digits, "-" and "_"') },
       run: write(({ name }, mode) => {
         if (open().config.contexts.includes(name)) return refused(`Context "${name}" already exists.`);

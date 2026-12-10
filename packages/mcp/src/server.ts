@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { findProjectDir, loadProject } from 'eventgraph-core';
@@ -19,7 +20,7 @@ loadProject(projectDir);
 
 const server = new McpServer({
   name: 'eventgraph',
-  version: '0.12.0',
+  version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
 });
 
 // Each tool carries its own description and input schema, so registering is
@@ -30,10 +31,15 @@ const tools: Record<string, Tool> = {
   ...createMetaTools(projectDir),
 } as unknown as Record<string, Tool>;
 
+// Compact JSON: indentation costs an agent a fifth to two fifths of every answer.
 for (const [name, definition] of Object.entries(tools)) {
-  server.tool(name, definition.description, definition.input, async input => ({
-    content: [{ type: 'text', text: JSON.stringify(await definition.run(input), null, 2) }],
-  }));
+  server.registerTool(
+    name,
+    { description: definition.description, inputSchema: definition.input, annotations: definition.annotations },
+    async (input: Record<string, unknown>) => ({
+      content: [{ type: 'text' as const, text: JSON.stringify(await definition.run(input as never)) }],
+    }),
+  );
 }
 
 const transport = new StdioServerTransport();
