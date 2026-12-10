@@ -1,8 +1,11 @@
+<h1>
+  <img src="site/public/mark.svg" width="36" height="36" alt="" align="absmiddle" />
+  eventgraph
+</h1>
+
 <p align="center">
-  <a href="https://igoriuz.github.io/eventgraph">
-    <img src="site/public/og.png" width="680"
-         alt="eventgraph — event modelling you can check." />
-  </a>
+  <img src="site/public/diagrams/hero.svg" width="860"
+       alt="Animated: a flow is modelled as a graph, check finds the missing screen, the fix makes the model complete, and one core is reached by tests, a CLI and an agent tool before the UI comes last." />
 </p>
 
 **eventgraph is event modelling you can check.** You describe an application's

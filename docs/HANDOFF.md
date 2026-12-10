@@ -16,6 +16,17 @@ as `npx -y eventgraph-cli@0.13`; bump that pin with each minor release.
 
 ### Claude next
 
+- **Logo (Igor 2026-12-10: "ggf auch mal ein vernünftiges logo überlegen"):** the
+  mark is the geometric "e" with two amber nodes (`site/public/mark.svg`, also in
+  favicon/og.png). Next: directions with the `app-logo-designer` skill
+  (brief, category scan of dev-tool marks, 3-5 directions, blind test), then
+  swap mark, favicon, og.png and the README header.
+- **Animated hero (2026-12-10):** `hero()` in `site/scripts/build-diagrams.mjs`
+  draws `site/public/diagrams/hero.svg`, a 12 s CSS loop (model → check finds
+  the gap → fixed → core before the UI), static final frame under
+  prefers-reduced-motion. README opens with a 36 px mark + name and the loop;
+  the landing page shows it under the install box.
+
 - **The story (2026-12-10):** README and landing page lead with "event modelling
   you can check" and four parts (model, partial formal verification, map, core
   before the UI), each with a diagram from `site/scripts/build-diagrams.mjs`

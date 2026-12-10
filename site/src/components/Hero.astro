@@ -30,6 +30,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
       <a class="cta" href="#start">Get started</a>
     </div>
 
+    <figure class="loop">
+      <img src={`${base}/diagrams/hero.svg`} width="1000" height="330"
+        alt="Animated: a flow is modelled as a graph, check finds the missing screen, the fix makes the model complete, and one core is reached by tests, a CLI and an agent tool before the UI comes last." />
+    </figure>
+
     <dl class="capabilities">
       <div>
         <dt><a href="#model">1 · model</a></dt>
@@ -197,6 +202,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
   .cta:hover {
     background: #2a2e3c;
+  }
+
+  .loop {
+    margin: 0 0 clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .loop img {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   /* --- what it does --- */
