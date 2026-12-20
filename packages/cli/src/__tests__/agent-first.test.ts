@@ -26,6 +26,16 @@ describe('agent first', () => {
     expect(result.stdout).toMatch(/## Here\n\nNo eventgraph\/ in .* or above\./);
   });
 
+  it('names only commands and arguments the CLI accepts', () => {
+    const guide = run('guide --general').stdout;
+    const commands = new Set([...guide.matchAll(/(?:`|^\s+)eventgraph ([a-z][a-z-]*)/gm)].map(m => m[1]!));
+    expect(commands.size).toBeGreaterThan(8);
+    for (const command of commands) expect({ command, status: run(`${command} --help`).status }).toEqual({ command, status: 0 });
+
+    expect(run('rules command-no-feedback').stdout).toContain('command-no-feedback');
+    expect(run('rules no-such-rule').status).toBe(2);
+  });
+
   it('still reports an unknown command as one', () => {
     const result = run('bogus');
     expect(result.status).not.toBe(0);

@@ -104,11 +104,12 @@ ${edgeLines(preset).join('\n')}
 
 - Behaviour: give an aggregate \`state\` and \`initial\`, commands \`rejects\`
   (code → condition) and \`emits\`, events \`effect\`, invariants \`holds\`;
-  \`check\` then walks every reachable state. \`traces <aggregate>\` writes a replay
-  table for a test against the real code, \`quint <aggregate>\` exports for Apalache.
-- \`contract --lang ts|swift|dart\`: command, event and refusal ids as types.
-- \`scaffold | apply -\`: a first model drafted from existing code.
-- \`view\`: the model as plain-language pages for people.
+  \`check\` then walks every reachable state. \`eventgraph traces <aggregate>\` writes a
+  replay table for a test against the real code, \`eventgraph quint <aggregate>\`
+  exports for Apalache.
+- \`eventgraph contract --lang ts|swift|dart\`: command, event and refusal ids as types.
+- \`eventgraph scaffold | eventgraph apply -\`: a first model drafted from existing code.
+- \`eventgraph view\`: the model as plain-language pages for people.
 - MCP server with the same operations as tools: \`${run.mcp}\`.
   \`${eg} agent-setup\` registers it for a project and adds these pointers to
   its CLAUDE.md or AGENTS.md (\`init\` does both).

@@ -73,10 +73,15 @@ export function registerCheckCommand(program: Command): void {
 
   program
     .command('rules')
-    .description('List the completeness rules and why each exists')
+    .description('List the completeness rules and why each exists, or one of them')
+    .argument('[rule-id]', 'only this rule, e.g. the id a finding names')
     .option('--json', 'machine-readable output')
-    .action((opts) => {
-      const catalog = ruleCatalog();
+    .action((ruleId: string | undefined, opts) => {
+      const catalog = ruleCatalog().filter(rule => !ruleId || rule.id === ruleId);
+      if (catalog.length === 0) {
+        console.error(`Error: no rule "${ruleId}". \`eventgraph rules\` lists them all.`);
+        process.exit(2);
+      }
       if (opts.json) {
         console.log(JSON.stringify(catalog.map(({ id, lane, severity, about }) => ({ id, lane, severity, about })), null, 2));
         return;

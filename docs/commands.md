@@ -21,7 +21,7 @@ eventgraph slice <event>            the swimlane around one event
 eventgraph lifecycle <aggregate>    its events, the closing one last
 eventgraph impact <node>            what a change sets off, and who depends on it
 eventgraph view                     the model as browsable pages
-eventgraph rules                    every rule, and why it exists
+eventgraph rules [rule-id]          every rule, or the one a finding names, and why it exists
 ```
 
 `--json` for machine-readable output on most of them.

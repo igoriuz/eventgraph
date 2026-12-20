@@ -3,7 +3,8 @@ import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { stringify as stringifyYaml } from 'yaml';
 import inquirer from 'inquirer';
-import { isPlainName } from 'eventgraph-core';
+import { isPlainName, pinnedInvocations } from 'eventgraph-core';
+import { cliVersion } from '../util.js';
 import { agentSetup } from './agent-setup.js';
 
 const WRITE_MODES = ['prompt', 'auto', 'locked'] as const;
@@ -130,9 +131,11 @@ export function registerInitCommand(program: Command): void {
         console.log(`\nFor agents (eventgraph agent-setup):`);
         for (const line of agentSetup(opts.dir)) console.log(`  ${line}`);
       }
+      // Pinned like the guide: whoever ran init through npx has no `eventgraph` on the PATH.
+      const eg = pinnedInvocations(cliVersion()).cli;
       console.log(`\nNext steps:`);
-      console.log(`  1. Describe the model: eventgraph apply model.yaml`);
-      console.log(`  2. Find the gaps:      eventgraph check --next`);
-      console.log(`  3. Look at it:         eventgraph view`);
+      console.log(`  1. Describe the model: ${eg} apply model.yaml`);
+      console.log(`  2. Find the gaps:      ${eg} check --next 3`);
+      console.log(`  3. How it all works:   ${eg} guide`);
     });
 }

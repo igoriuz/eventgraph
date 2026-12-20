@@ -15,6 +15,9 @@ How to release: [CLAUDE.md](CLAUDE.md#release).
 - `init` runs `agent-setup` unless `--no-agent-setup`. **Changed for anyone
   scripting `init`:** it now writes CLAUDE.md and `.mcp.json` next to `eventgraph/`.
 - The MCP server sends the modelling loop as its `instructions`.
+- `eventgraph rules <rule-id>` shows one rule, as `eventgraph_rules` already did.
+- `init` prints its next steps with the pinned `npx` call, which works without a
+  global install.
 - New skill `eventgraph` (the tool and the loop); `core-first` keeps the
   architecture. The repository is a Claude Code marketplace with one plugin
   holding both: `/plugin install eventgraph --marketplace igoriuz/eventgraph`.
