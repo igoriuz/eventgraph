@@ -1,6 +1,6 @@
 ---
 name: core-first
-description: Build an app around a headless core (commands in, read-models out, I/O behind ports) with thin UI, CLI and agent shells, planned and checked with eventgraph. Use when starting an app or a new flow in a project whose CLAUDE.md says core-first, when a feature touches several flows or shared data, or when asked where logic belongs or what a change affects. Triggers on "core-first", "headless core", "new flow", "which flows does this affect", "Core bauen", "neuer Flow", "Seiteneffekte", "eventgraph". Not for UI-only work (build-screen).
+description: Build an app around a headless core (commands in, read-models out, I/O behind ports) with thin UI, CLI and agent shells, planned and checked with eventgraph. Use when starting an app or a new flow in a project whose CLAUDE.md says core-first, when a feature touches several flows or shared data, or when asked where logic belongs or what a change affects. Triggers on "core-first", "headless core", "new flow", "which flows does this affect", "Core bauen", "neuer Flow", "Seiteneffekte". Using eventgraph itself: skill eventgraph. Not for UI-only work (build-screen).
 ---
 
 # Core first
@@ -16,8 +16,10 @@ Concept and decisions behind this: `docs/core-concept.md` in the eventgraph repo
 (this skill lives in its `skills/` folder).
 
 **Running eventgraph.** `eventgraph <cmd>` below means the CLI from npm, pinned to the
-minor version this skill was written against: `npx -y eventgraph-cli@0.13 <cmd>`. Check
-`command -v eventgraph` first; a project may have it installed.
+minor version this skill was written against: `npx -y eventgraph-cli@0.14 <cmd>`. Check
+`command -v eventgraph` first; a project may have it installed. The tool itself
+(vocabulary, the modelling loop, MCP) is the `eventgraph` skill; `eventgraph guide`
+prints the same in a minute.
 
 ## References — read before writing code
 

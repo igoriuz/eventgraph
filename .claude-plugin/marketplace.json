@@ -1,0 +1,18 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "eventgraph",
+  "owner": {
+    "name": "Igor Kazhdan"
+  },
+  "metadata": {
+    "description": "eventgraph for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "eventgraph",
+      "description": "Event modelling you can check: the eventgraph skill (model, impact, check, verify) and core-first (a headless core held to the model).",
+      "source": "./",
+      "category": "development"
+    }
+  ]
+}
