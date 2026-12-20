@@ -15,6 +15,10 @@ to the CLI.
 }
 ```
 
+`npx -y eventgraph-cli agent-setup` writes this entry, pinned to the current
+minor version, into a project's `.mcp.json` (`eventgraph init` does it too). The
+server sends the modelling loop as its instructions.
+
 Loop on `eventgraph_check`: shape errors first, then what is missing or broken,
 10 at a time, each rule's hint once. `eventgraph_rules` explains a rule.
 Reading: `eventgraph_query`, `eventgraph_impact` (id, type and label per node;

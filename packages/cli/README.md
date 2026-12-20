@@ -11,11 +11,16 @@ eventgraph init --yes
 eventgraph check --next 3
 ```
 
+An agent starting cold runs `npx -y eventgraph-cli guide`: what eventgraph is,
+the loop, the vocabulary, and the next command for the directory it is in.
+
 Whoever writes the model — agent or human — gets told which relationship is
 missing and which sequence of commands breaks an invariant, so the loop becomes
 `check --next` → fill one gap → `check` → repeat.
 
 ```
+eventgraph guide                    what it is and how to work with it, for an agent
+eventgraph agent-setup              point a project's CLAUDE.md/AGENTS.md and .mcp.json at eventgraph
 eventgraph scaffold                 extract a partial model from source
 eventgraph apply                    merge a model from a file or stdin
 eventgraph check                    structure and behaviour: what is missing, what breaks?

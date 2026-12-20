@@ -1,6 +1,8 @@
 # MCP
 
 ```
+npx -y eventgraph-cli agent-setup                  this project: .mcp.json entry, pinned via npx
+
 npm install -g eventgraph-mcp
 
 claude mcp add eventgraph -- eventgraph-mcp        Claude Code, this machine
