@@ -117,6 +117,16 @@ export { renderSwift, swiftCase } from './codegen/swift.js';
 export { renderDart } from './codegen/dart.js';
 export type { ReplayTable, ReplayTransition } from './semantics/traces.js';
 export {
+  agentGuide,
+  agentInstructionsBlock,
+  mcpInstructions,
+  pinnedInvocations,
+  AGENT_BLOCK_START,
+  AGENT_BLOCK_END,
+  GUIDE_EXAMPLE,
+  type Invocations,
+} from './guide.js';
+export {
   addNodeToContext,
   addEdgeToContext,
   removeNodeFromContext,

@@ -40,6 +40,14 @@ describe('MCP server over stdio', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('tells the agent the loop before its first call, naming only tools that exist', async () => {
+    const instructions = client.getInstructions() ?? '';
+    const named = instructions.match(/eventgraph_\w+/g) ?? [];
+    expect(named).toContain('eventgraph_check');
+    const names = (await client.listTools()).tools.map(t => t.name);
+    for (const tool of named) expect(names).toContain(tool);
+  });
+
   it('offers what the CLI offers', async () => {
     const names = (await client.listTools()).tools.map(t => t.name);
     for (const tool of ['eventgraph_apply', 'eventgraph_verify', 'eventgraph_scaffold', 'eventgraph_check']) {
