@@ -1,7 +1,10 @@
 # Commands
 
 ```
-eventgraph init --yes               scaffold a project, no prompts
+eventgraph                          the guide: what it is, the loop, and the next step here
+eventgraph guide [--general]        the same; --general leaves out the current directory
+eventgraph init --yes               scaffold a project, no prompts; also runs agent-setup (--no-agent-setup)
+eventgraph agent-setup              a section in CLAUDE.md/AGENTS.md and the MCP server in .mcp.json
 eventgraph apply                    merge models from files or stdin; several files are validated together, all or nothing
 eventgraph add / connect            write one node or edge
 eventgraph migrate                  rewrite older contexts in the compact form
@@ -18,7 +21,7 @@ eventgraph slice <event>            the swimlane around one event
 eventgraph lifecycle <aggregate>    its events, the closing one last
 eventgraph impact <node>            what a change sets off, and who depends on it
 eventgraph view                     the model as browsable pages
-eventgraph rules                    every rule, and why it exists
+eventgraph rules [rule-id]          every rule, or the one a finding names, and why it exists
 ```
 
 `--json` for machine-readable output on most of them.

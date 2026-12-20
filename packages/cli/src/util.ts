@@ -1,6 +1,6 @@
 import { findProjectDir, loadProject, type ProjectConfig, type EventGraph } from 'eventgraph-core';
 import { join } from 'node:path';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 /**
  * Locates the bundled presets.
@@ -17,6 +17,11 @@ export function presetsDir(): string {
     join(import.meta.dirname, '..', '..', '..', 'presets'),
   ];
   return candidates.find(existsSync) ?? candidates[candidates.length - 1]!;
+}
+
+/** This CLI's own version, as published. */
+export function cliVersion(): string {
+  return JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 }
 
 export interface LoadedProject {

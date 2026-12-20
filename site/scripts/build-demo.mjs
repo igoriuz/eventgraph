@@ -61,4 +61,8 @@ for (const [name, args] of [
 // The human-readable check output, for the terminal block in the hero.
 writeFileSync(join(generated, 'check.txt'), run('check'));
 
+// What an agent reads before it knows anything else: the CLI's own guide, so
+// the site cannot describe a different tool than the one that runs.
+writeFileSync(join(site, 'public', 'llms.txt'), run('guide', '--general'));
+
 console.log('demo: viewer, findings and rule catalogue regenerated');

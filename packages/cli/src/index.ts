@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs';
 import { Command } from 'commander';
 import { registerInitCommand } from './commands/init.js';
 import { registerQueryCommand } from './commands/query.js';
@@ -18,13 +17,16 @@ import { registerVerifyCommand } from './commands/verify.js';
 import { registerApplyCommand } from './commands/apply.js';
 import { registerMigrateCommand } from './commands/migrate.js';
 import { registerScaffoldCommand } from './commands/scaffold.js';
+import { printGuide, registerGuideCommand } from './commands/guide.js';
+import { registerAgentSetupCommand } from './commands/agent-setup.js';
+import { cliVersion } from './util.js';
 
 const program = new Command();
 
 program
   .name('eventgraph')
   .description('Event modelling you can check')
-  .version(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
+  .version(cliVersion());
 
 registerInitCommand(program);
 registerQueryCommand(program);
@@ -43,5 +45,11 @@ registerVerifyCommand(program);
 registerApplyCommand(program);
 registerMigrateCommand(program);
 registerScaffoldCommand(program);
+registerGuideCommand(program);
+registerAgentSetupCommand(program);
 
-program.parse();
+// An agent that only knows the name runs the bare command first; it gets the
+// guide rather than a list of flags. Not a root action: that would turn an
+// unknown command into "too many arguments".
+if (process.argv.length <= 2) printGuide(false);
+else program.parse();

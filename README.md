@@ -31,6 +31,8 @@ where, which policy reacts. eventgraph then
 It is built for agents as much as for people. `check` asks *which relationship
 is missing* or *which sequence of commands breaks this rule*, questions with an
 answer, so an agent can close the loop without taste and without a screenshot.
+An agent that only knows the name runs `npx -y eventgraph-cli guide` and is
+ready; see [Give it to your agent](#give-it-to-your-agent).
 
 ## 1. Event modelling, stored as a graph
 
@@ -176,12 +178,24 @@ Install the CLI with `npm install -g eventgraph-cli` to drop the `npx`.
 ## Give it to your agent
 
 ```bash
-npm install -g eventgraph-mcp
-claude mcp add eventgraph -- eventgraph-mcp
+npx -y eventgraph-cli guide         # what it is, the loop, the next step here
+npx -y eventgraph-cli agent-setup   # this project: CLAUDE.md/AGENTS.md section + MCP server in .mcp.json
 ```
 
-The server finds the project by walking up from where it starts, so register it
-per repository. Other clients take the same stdio command; see
+`init` runs `agent-setup` too, so every later agent in the project finds the
+model without being told. The section and the MCP entry pin the current minor
+version; running `agent-setup` again moves them on. The guide is also served as
+[llms.txt](https://igoriuz.github.io/eventgraph/llms.txt).
+
+In Claude Code, the plugin adds the `eventgraph` skill (the loop) and
+[`core-first`](skills/core-first/SKILL.md) (a headless core held to the model):
+
+```
+/plugin install eventgraph --marketplace igoriuz/eventgraph
+```
+
+The MCP server finds the project by walking up from where it starts, so it is
+registered per repository. Other clients take the same stdio command; see
 [docs/mcp.md](docs/mcp.md).
 
 ## Documentation

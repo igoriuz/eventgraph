@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { findProjectDir, loadProject } from 'eventgraph-core';
+import { findProjectDir, loadProject, mcpInstructions } from 'eventgraph-core';
 import { createReadTools } from './tools/read.js';
 import { createWriteTools } from './tools/write.js';
 import { createMetaTools } from './tools/meta.js';
@@ -18,10 +18,14 @@ if (!projectDir) {
 // project themselves on every call so none of them can answer from a stale copy.
 loadProject(projectDir);
 
-const server = new McpServer({
-  name: 'eventgraph',
-  version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
-});
+const server = new McpServer(
+  {
+    name: 'eventgraph',
+    version: JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
+  },
+  // Clients put this in the agent's context before the first call.
+  { instructions: mcpInstructions() },
+);
 
 // Each tool carries its own description and input schema, so registering is
 // the same three lines for all of them and there is no second list to keep.

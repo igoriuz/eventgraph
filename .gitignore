@@ -9,4 +9,5 @@ dist/
 
 # Regenerated from site/demo on every site build — never edited by hand.
 site/public/demo.html
+site/public/llms.txt
 site/src/generated/
