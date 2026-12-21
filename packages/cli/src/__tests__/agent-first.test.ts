@@ -75,6 +75,14 @@ describe('agent first', () => {
     expect(run('agent-setup').stdout).toBe('CLAUDE.md: up to date\nAGENTS.md: up to date\n.mcp.json: up to date\n');
   });
 
+  it('writes once when CLAUDE.md imports AGENTS.md', () => {
+    writeFileSync(join(dir, 'CLAUDE.md'), '@AGENTS.md\n');
+    writeFileSync(join(dir, 'AGENTS.md'), '# Agents\n');
+    run('init --yes --context shop');
+    expect(read('CLAUDE.md')).toBe('@AGENTS.md\n');
+    expect(read('AGENTS.md')).toContain('<!-- eventgraph:start -->');
+  });
+
   it('replaces an older section in place, moving the pin on', () => {
     writeFileSync(
       join(dir, 'CLAUDE.md'),
