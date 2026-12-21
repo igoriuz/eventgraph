@@ -2,7 +2,7 @@
 
 How to release: [CLAUDE.md](CLAUDE.md#release).
 
-## Unreleased
+## 0.14.1 (2026-12-21): mapping an existing app
 
 - `eventgraph guide` explains how to map an app that already exists, and
   `init` names `scaffold` in its next steps. Docs: `docs/mapping.md`.
