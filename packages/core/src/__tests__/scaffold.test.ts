@@ -311,3 +311,22 @@ describe('naming helpers', () => {
     expect(singularise('address')).toBe('address');
   });
 });
+
+describe('a package named app', () => {
+  const pkg = [
+    src('apps/app/vite.config.ts', 'export default {}'),
+    src('apps/app/src/main.tsx', '<Route path="/login" element={<Login />} />'),
+    src('apps/app/src/lib/next-path.ts', 'export const nextPath = 1'),
+  ];
+  const ids = (sources: ScaffoldSource[]) =>
+    scaffold(sources, { only: ['screens'] }).model.nodes.map(n => n.id);
+
+  it('is not a route tree', () => {
+    expect(ids(pkg)).toEqual(['login']);
+  });
+
+  it('can still hold one', () => {
+    expect(ids([...pkg, src('apps/app/src/app/settings.tsx', '')])).toEqual(['settings', 'login']);
+    expect(ids([src('apps/app/metro.config.js', ''), src('apps/app/components/Row.tsx', ''), src('apps/app/app/home.tsx', '')])).toEqual(['home']);
+  });
+});

@@ -12,11 +12,11 @@ interface Rule {
 const lanes: { id: string; asks: string }[] = [
   { id: 'bootstrap', asks: 'An empty graph must not report success, or the plan-forward loop has nothing to pull on.' },
   { id: 'structure', asks: 'Does every node have the connections its own type requires to mean anything?' },
-  { id: 'ux', asks: 'Structural only — nothing about visual design, copy or layout, which are not graph problems.' },
+  { id: 'ux', asks: 'Structural only: nothing about visual design, copy or layout, which are not graph problems.' },
   { id: 'backend', asks: 'Silent unless the model declares a backend surface, so it cannot start reporting on app models.' },
-  { id: 'behaviour', asks: 'Silent until an aggregate declares state — then every reachable state is walked, and a break comes back as the shortest trace.' },
-  { id: 'parity', asks: 'Silent until a CLI or agent tool is wired to something — then whatever only a person can reach reports.' },
-  { id: 'platform', asks: 'Silent unless the project declares platforms — then a node built on one but not the other reports.' },
+  { id: 'behaviour', asks: 'Silent until an aggregate declares state: then every reachable state is walked, and a break comes back as the shortest trace.' },
+  { id: 'parity', asks: 'Silent until a CLI or agent tool is wired to something: then whatever only a person can reach reports.' },
+  { id: 'platform', asks: 'Silent unless the project declares platforms: then a node built on one but not the other reports.' },
 ];
 
 const byLane = (lane: string) => (rules as Rule[]).filter(r => r.lane === lane);
@@ -26,19 +26,13 @@ const byLane = (lane: string) => (rules as Rule[]).filter(r => r.lane === lane);
   <div class="band-inner">
     <p class="rail"><b>eventgraph check</b>{rules.length} rules, {lanes.length} lanes</p>
     <div>
-      <h2>Every rule can be told it is wrong.</h2>
-
-      <p class="lede">
-        A rule with no way to disagree with it becomes noise you learn to skip.
-        So each finding names a flag that silences it — <code>terminal</code>, <code>immortal</code>, <code>headless</code>, <code>detail</code> — and
-        most of those flags demand a reason, which lands in the model where the
-        next reader will find it rather than in someone's memory.
-      </p>
+      <h2>Every rule check uses.</h2>
 
       <p class="lede last">
-        The list below is generated from <code>eventgraph rules</code>. Every
-        one of these was hardened against a real application rather than derived
-        on paper.
+        Every finding names its rule and how to fix it. If a gap is intended, a
+        flag switches the rule off for that one entry, with your reason next to
+        it. Some groups only run when the map has something for them: a backend, a
+        CLI, several platforms.
       </p>
 
       {lanes.map(lane => (

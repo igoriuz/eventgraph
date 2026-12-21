@@ -18,8 +18,10 @@ import { nonCodeAt } from './text.js';
 const HTTP_ROUTE =
   /\b([a-zA-Z_$][\w$]*)\s*\.\s*(get|post|put|patch|delete)\s*(?:<[^>(]*>)?\s*\(\s*(['"`])(\/[^'"`\s]*)\3/g;
 
-/** Route files in an `app/` tree: expo-router, Next's app router, and friends. */
-const APP_ROUTE_FILE = /(?:^|\/)app\/(.+)\.(tsx|jsx|ts|js)$/;
+/** Files that can hold a route in an `app/` tree: expo-router, Next's app router, and friends. */
+const ROUTE_EXT = /\.(tsx|jsx|ts|js)$/;
+/** What sits directly in a package's root and never in a route tree: `src/`, a bundler config. */
+const PACKAGE_ROOT_ENTRY = /^(?:src\/|[\w-]+\.config\.[cm]?[jt]s$)/;
 
 export interface SurfaceResult {
   nodes: ContextModelNode[];
@@ -217,6 +219,29 @@ export function extractEndpoints(sources: ScaffoldSource[], ids: IdSet): Surface
 
 // --- file-routed screens ---------------------------------------------------
 
+/** Every `app/` directory above a file, outermost first, with the path below it. */
+function appDirs(path: string): { dir: string; below: string }[] {
+  return [...path.matchAll(/(?<=^|\/)app\//g)].map(m => {
+    const end = m.index + m[0].length;
+    return { dir: path.slice(0, end), below: path.slice(end) };
+  });
+}
+
+/**
+ * The `app/` directories that are a package called app (`apps/app` in a
+ * monorepo) rather than a route tree. Read as one, every file in the package
+ * becomes a screen.
+ */
+function appPackages(sources: ScaffoldSource[]): Set<string> {
+  const packages = new Set<string>();
+  for (const source of sources) {
+    for (const { dir, below } of appDirs(source.path)) {
+      if (PACKAGE_ROOT_ENTRY.test(below)) packages.add(dir);
+    }
+  }
+  return packages;
+}
+
 /** `app/(main)/lesson/roleplay.tsx` → `/main/lesson/roleplay`, groups dropped. */
 function routePath(relative: string): string | null {
   const segments = relative.split('/');
@@ -246,11 +271,13 @@ export function extractScreens(sources: ScaffoldSource[], ids: IdSet): SurfaceRe
   const nodes: ContextModelNode[] = [];
   const owner = new Map<string, string>();
   const notes: string[] = [];
+  const packages = appPackages(sources);
 
   for (const source of sources) {
-    const match = APP_ROUTE_FILE.exec(source.path);
-    if (!match) continue;
-    const path = routePath(match[1]!);
+    if (!ROUTE_EXT.test(source.path)) continue;
+    const tree = appDirs(source.path).find(a => !packages.has(a.dir));
+    if (!tree) continue;
+    const path = routePath(tree.below.replace(ROUTE_EXT, ''));
     if (path === null || routes.has(path)) continue;
 
     const id = screenIdFor(path, ids);

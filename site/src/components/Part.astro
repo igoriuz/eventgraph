@@ -2,22 +2,25 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** A section that explains one part of eventgraph around one diagram from public/diagrams. */
+/** A section that explains one part of eventgraph, with its diagrams from public/diagrams. */
 interface Props {
   id: string;
   rail: string;
   railNote: string;
   title: string;
-  diagram: string;
+  diagrams?: string[];
 }
-const { id, rail, railNote, title, diagram } = Astro.props;
+const { id, rail, railNote, title, diagrams = [] } = Astro.props;
 
 // The diagram says what it shows (<desc>) and how big it is (viewBox), so alt
 // text and height have one source: the script that draws it.
-const svg = readFileSync(join(process.cwd(), 'public', 'diagrams', `${diagram}.svg`), 'utf8');
-const alt = /<desc id="desc">([^<]*)<\/desc>/.exec(svg)?.[1]?.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
-const [, , width, height] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
-if (!alt || !width || !height) throw new Error(`diagram ${diagram}.svg needs a <desc> and a viewBox`);
+const figures = diagrams.map(name => {
+  const svg = readFileSync(join(process.cwd(), 'public', 'diagrams', `${name}.svg`), 'utf8');
+  const alt = /<desc id="desc">([^<]*)<\/desc>/.exec(svg)?.[1]?.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+  const [, , width, height] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? '').split(' ').map(Number);
+  if (!alt || !width || !height) throw new Error(`diagram ${name}.svg needs a <desc> and a viewBox`);
+  return { name, alt, width, height };
+});
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -27,9 +30,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <div>
       <h2>{title}</h2>
       <div class="text"><slot /></div>
-      <figure class="diagram">
-        <img src={`${base}/diagrams/${diagram}.svg`} alt={alt} width={width} height={height} loading="lazy" />
-      </figure>
+      {figures.map(f => (
+        <figure class="diagram">
+          <img src={`${base}/diagrams/${f.name}.svg`} alt={f.alt} width={f.width} height={f.height} loading="lazy" />
+        </figure>
+      ))}
     </div>
   </div>
 </section>

@@ -11,7 +11,7 @@ The document goes to stdout, notes to stderr. Read it before piping: the entry s
 ## What it reads
 
 - HTTP route registrations: endpoints, screens and the navigation between them.
-- ORM table declarations: candidate aggregates.
+- ORM table declarations and `CREATE TABLE` inside the languages below: candidate aggregates. `.sql` files are not read.
 - TS and JS: commander subcommands and MCP tool registrations become `cli` and `tool` surfaces.
 - Screens, wherever the framework declares them: the file tree, a `GoRoute` table, a `<Route>` element. `src` points at the component's own file.
 - A route registration binds a handler and a client call does not, so a repository holding both tiers does not count endpoints twice.

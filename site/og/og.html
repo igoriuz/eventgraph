@@ -1,0 +1,25 @@
+<!doctype html>
+<!-- Source of site/public/og.png. Render at 2400x1260:
+     chrome --headless=new --window-size=2400,1260 --hide-scrollbars --virtual-time-budget=6000 \
+       --screenshot=site/public/og.png "file://$PWD/site/og/og.html" -->
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans&family=Space+Mono:wght@700&display=block" rel="stylesheet" />
+<style>
+  body {
+    margin: 0; width: 2400px; height: 1260px; position: relative; background: #f1f5f9; color: #0f172a;
+    background-image: linear-gradient(to right, #e2e8f0 2px, transparent 2px), linear-gradient(to bottom, #e2e8f0 2px, transparent 2px);
+    background-size: 120px 120px;
+  }
+  img { position: absolute; left: 250px; top: 445px; width: 380px; }
+  div { position: absolute; left: 905px; top: 390px; }
+  h1 { font: 700 150px/1.2 'Space Mono', monospace; letter-spacing: -0.055em; margin: 0 0 20px; }
+  p { font: 72px/1.35 'IBM Plex Sans', sans-serif; color: #475569; margin: 0 0 44px; }
+  code { font: 54px 'IBM Plex Mono', monospace; color: #64748b; }
+  code b { color: #fbbf24; }
+</style>
+<img src="../public/mark.svg" alt="" />
+<div>
+  <h1>eventgraph</h1>
+  <p>Map how your app works.<br />Find what is missing.</p>
+  <code><b>$</b> npx eventgraph-cli init</code>
+</div>

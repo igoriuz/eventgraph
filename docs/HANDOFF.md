@@ -1,6 +1,6 @@
 # Handoff
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 How to work in this repo, and how to release: [CLAUDE.md](../CLAUDE.md).
 Released versions: [CHANGELOG.md](../CHANGELOG.md). Trials, past decisions and
@@ -14,6 +14,10 @@ plugin with both skills. On this machine the plugin replaced the
 ## Open points
 
 ### Igor decides
+
+- **Release 0.14.1?** On `main`, not on npm: the mapping section in `guide`, the
+  `scaffold` fix for packages named `app`, the plain CLI README. The GitHub
+  repository description still has the old wording.
 
 - **Evemly on 0.13 (2026-12-10):** its model has 3 shape errors (`validate`:
   edge-rule-violations on `enforces`/`projects-to`/`reads`) that `check` let
@@ -40,6 +44,10 @@ plugin with both skills. On this machine the plugin replaced the
   `command-unoffered`.
 
 ### Later on purpose
+
+- From the mapping trial (2026-12-21, feedback-portal): `scaffold` does not read
+  tables from `.sql` migrations, and endpoint ids are poor when routes are
+  registered under a prefix (`root-endpoint-2`). The guide says to rename and add.
 
 - Filed in the review of 2026-12-08, not fixed: `job-spans-aggregates` also
   warns when a person's screen offers the same command; `time:` steps run after

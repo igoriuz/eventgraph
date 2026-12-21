@@ -91,6 +91,27 @@ ${GUIDE_EXAMPLE.trimEnd().split('\n').map(l => '       ' + l).join('\n')}
 
 Done = \`check\` and \`verify\` clean, and the model committed with the code.
 
+## Map an app that already exists
+
+1. \`${eg} init --yes --context <area>\` in the repository root.
+2. \`${eg} scaffold --context <area> > draft.yaml\` reads screens, endpoints, CLI
+   commands and tables from TypeScript, JavaScript, Dart and Prisma (not from .sql
+   files). It is a draft: rename ids that say little, delete what is not a real
+   screen or stores nothing of its own, then \`${eg} apply draft.yaml\`. Code in
+   another language: skip this step and start with the first flow.
+3. One flow at a time, the most used first. Start at the code that handles the
+   action, follow what it writes and who reads that, and apply a fragment of what
+   the code does today, not of what it should do. Put \`src: <path>\` on every node.
+   The model file is plain YAML; rename or delete later by editing it.
+4. \`${eg} verify\` after each flow: every \`src\` still points at real code.
+5. \`${eg} check\`: a finding is a hole in the map or a hole in the app; read the
+   code to tell which. Complete the map for the first. Report the second to the
+   person you work for; do not model it away.
+6. \`${eg} view\` writes the map as pages a person can read and correct.
+
+One context per area of the app (orders, payments, accounts), each mapped on its
+own. A map of the three flows you are about to change is already useful.
+
 ## Vocabulary
 
 Nodes: ${preset.nodeTypes.map(t => `\`${t}\``).join(', ')}. A \`screen\` is any

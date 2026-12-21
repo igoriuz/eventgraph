@@ -1,22 +1,27 @@
 # eventgraph-cli
 
-Event modelling you can check. Describe an application's flows as a graph;
-eventgraph proves its structure and, within bounds, its behaviour, maps it
-across a whole project, and holds one shared core to it before any UI exists.
-This package is the CLI; the command it installs is `eventgraph`.
+Map how your app works. Find what is missing.
+
+eventgraph keeps a map of your app in your repository: who can do what, what
+happens then, and which screen shows the result. This package is the CLI; the
+command it installs is `eventgraph`.
+
+- **Map an app**, existing or planned: `scaffold` drafts it from your code, `view` shows it as pages.
+- **Find what is missing**: `check` lists every gap with its fix.
+- **See what a change affects**: `impact <node>`.
+- **Test your business rules**: `check` returns the shortest sequence of actions that breaks one.
+- **Keep code and map in step**: `verify`, and `contract` for TypeScript, Swift and Dart types.
+- **Give your agent the map**: `agent-setup`.
 
 ```
 npm install -g eventgraph-cli
 eventgraph init --yes
+eventgraph scaffold | eventgraph apply -    # only if there is code already
 eventgraph check --next 3
 ```
 
 An agent starting cold runs `npx -y eventgraph-cli guide`: what eventgraph is,
 the loop, the vocabulary, and the next command for the directory it is in.
-
-Whoever writes the model — agent or human — gets told which relationship is
-missing and which sequence of commands breaks an invariant, so the loop becomes
-`check --next` → fill one gap → `check` → repeat.
 
 ```
 eventgraph guide                    what it is and how to work with it, for an agent

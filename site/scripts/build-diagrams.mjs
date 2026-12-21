@@ -274,7 +274,7 @@ function overview() {
 // --- 3. verification: what is proven, what is held --------------------------------
 function verification() {
   const W = 1000, H = 500;
-  let b = header('What is proven, and what is only held', 'eventgraph verifies the model formally where it can, and holds the code to it everywhere else.');
+  let b = header('What is checked, and how certain the result is', 'The map is checked completely. The code is compared with it, but not proven.');
   const rows = [
     ['proven', C.proven, 'Structure', 'check',
       ['Every rule over every node and edge. A model is finite, so a clean', 'check is complete, not a sample: no event without a consumer, no', 'command whose outcome its actor never sees, no unhandled service call.']],
@@ -308,14 +308,14 @@ function verification() {
   b += pts.map(([x, yy], i) => circle(x, yy, i === 4 ? 7 : 5.5, { fill: i === 4 ? C.error : i === 0 ? C.bounded : '#fff', stroke: i === 4 || i === 2 ? C.error : C.bounded })).join('');
   b += text(956, sy + 46, 'shortest trace to a break', { size: 10.5, color: C.error, font: MONO, anchor: 'end' });
   b += lines(32, 474, ['Not covered by any of it: whether the model says what you meant. The viewer states every condition and effect in plain words for a person to check.'], { size: 13, color: C.soft });
-  return svg(W, H, 'What is proven, and what is only held',
+  return svg(W, H, 'What is checked, and how certain the result is',
     'Three tiers. Structure is proven exhaustively by check. Behaviour is proven within bounds by a model checker over every reachable state, with a Quint export for independent checking. Code is held to the model by generated types, replayed traces and a text search, but not proven.', b);
 }
 
 // --- 4. map: contexts and the reach of one change --------------------------------
 function map() {
-  const W = 1000, H = 500;
-  let b = header('A map of the whole project', 'Bounded contexts, the flows between them, and what one change reaches: eventgraph impact refund.');
+  const W = 1000, H = 476;
+  let b = header('What a change to refund affects', 'Four areas of a shop. Everything the change reaches is orange: eventgraph impact refund.');
   const ctx = (x, y, w, h, name) => rect(x, y, w, h, { fill: '#fff', stroke: C.ruleStrong, dashed: true, rx: 10 }) +
     text(x + 14, y + 22, name, { size: 11, color: C.faint, font: MONO, spacing: '0.06em' });
   b += ctx(32, 92, 300, 316, 'context: orders');
@@ -349,16 +349,15 @@ function map() {
   b += rect(690, 284, 278, 124, { fill: C.wall, stroke: C.rule, rx: 8 });
   b += text(706, 308, '$ eventgraph impact refund', { size: 12, font: MONO, color: C.accent });
   b += lines(706, 334, ['Risk: HIGH (9 affected nodes)', 'Affected contexts: payments, orders,', '  warehouse, notifications', 'Direct (2) · Transitive (7)'], { size: 12, font: MONO }, 18);
-  b += lines(32, 448, ['Each context is one model file; ids are unique per context. query, slice and impact answer about one part, view draws a page per node,',
-    'scaffold drafts a first map from existing code. The model scales by context, not by drawing.'], { size: 12.5, color: C.soft }, 19);
-  return svg(W, H, 'A map of the whole project',
+  b += lines(32, 448, ['Each area (context) is one file. A refund changes the order history, puts the goods back in stock and sends the customer a mail.'], { size: 12.5, color: C.soft }, 19);
+  return svg(W, H, 'What a change to refund affects',
     'Four bounded contexts: orders, payments, warehouse, notifications. The change to refund is highlighted: refunded updates order-summary shown on order-history, triggers release-stock in the warehouse and notify-customer, which sends a mail through the mail provider.', b);
 }
 
 // --- 5. core: one core, many shells --------------------------------
 function core() {
   const W = 1000, H = 500;
-  let b = header('One core, many shells', 'Backend and frontend share the core where they share a language, and the contract generated from the model where they don’t.');
+  let b = header('The same logic behind every way in', 'Tests, CLI, agent and screens call the same commands. Different languages share the generated types.');
   const shells = [
     ['tests', 'traces replayed', 1], ['CLI', 'a subcommand each', 1], ['agent tool', 'MCP, same commands', 1],
     ['endpoint', 'backend, HTTP', 0], ['iOS · Android', 'native UI', 2], ['web', 'browser UI', 2],
@@ -404,7 +403,7 @@ function core() {
   });
   b += lines(x0 + 120 + 4 * (pw + 16) + 8, 418, ['ports: real in the app,', 'fakes in tests and the CLI'], { size: 12.5, color: C.soft }, 17);
   b += text(x0, 476, 'Once a CLI or agent tool is wired, check’s parity lane reports any command or read-model only a screen can reach.', { size: 12.5, color: C.soft });
-  return svg(W, H, 'One core, many shells',
+  return svg(W, H, 'The same logic behind every way in',
     'A core handles commands, runs policies and answers read-models, with I/O behind ports. A contract generated from the model wraps it. Tests, a CLI and agent tools reach it before any screen exists; a backend endpoint and the native and web UIs are thin shells over the same core.', b);
 }
 
