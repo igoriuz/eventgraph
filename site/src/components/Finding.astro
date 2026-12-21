@@ -4,23 +4,21 @@ import checkOutput from '../generated/check.txt?raw';
 const lines = checkOutput.trimEnd().split('\n');
 ---
 
-<section class="band">
+<section class="band" id="check">
   <div class="band-inner">
-    <p class="rail"><b>eventgraph check</b>a real finding</p>
+    <p class="rail"><b>eventgraph check</b>a real example</p>
     <div>
-      <h2>What a finding looks like.</h2>
+      <h2>Find what is missing.</h2>
 
       <p class="lede">
-        A takeaway app takes an order, charges the card, and shows the customer
-        a tracking screen. The payment code is correct. The tracking screen is
-        correct. And when a payment is refused, that fact reaches neither — so
-        the customer waits for an order that is never coming.
+        A takeaway app takes an order, charges the card and shows a tracking
+        screen. When the card is refused, nothing on the tracking screen says so.
+        The customer waits for food that is not coming.
       </p>
 
       <p>
-        Nothing in either file is wrong, which is why this survives review. It
-        is only visible once both halves are in the same model: the event exists,
-        and no edge leaves it.
+        The payment code is correct, and so is the screen. Only the connection
+        between them is missing, and on the map that is a line that ends nowhere.
       </p>
 
       <figure class="stub">
@@ -55,8 +53,8 @@ const lines = checkOutput.trimEnd().split('\n');
           <text class="void" x="586" y="68">?</text>
         </svg>
         <figcaption>
-          Every other edge in this model lands on something. This one has no
-          read-model to project into and no policy to trigger.
+          The event "payment refused" leads nowhere: no screen shows it, nothing
+          reacts to it.
         </figcaption>
       </figure>
 
@@ -66,9 +64,8 @@ const lines = checkOutput.trimEnd().split('\n');
       </div>
 
       <p class="footnote">
-        That output is not a mock-up. It is regenerated from <code>site/demo</code> every
-        time this page is built, so a rule whose wording changes cannot leave a
-        stale claim here.
+        Real output for the takeaway app above. If a gap is intended, you say so
+        in the map, with a reason.
       </p>
     </div>
   </div>

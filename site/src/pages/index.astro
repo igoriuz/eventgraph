@@ -7,10 +7,11 @@ import Viewer from '../components/Viewer.astro';
 import Lanes from '../components/Lanes.astro';
 import Start from '../components/Start.astro';
 import Part from '../components/Part.astro';
+import Footer from '../components/Footer.astro';
 
-const title = 'eventgraph — event modelling you can check';
+const title = 'eventgraph: map how your app works, find what is missing';
 const description =
-  'Describe an application as an event model stored as a graph. eventgraph proves its structure and behaviour, maps it across a whole project, and turns it into one core tested before any UI.';
+  'A command-line tool that keeps a map of your app in your repository: who can do what, what happens then, which screen shows it. It finds gaps, shows what a change affects and tests business rules.';
 const url = 'https://igoriuz.github.io/eventgraph/';
 // Social cards need absolute URLs; the favicon is served from the base path.
 const ogImage = `${url}og.png`;
@@ -33,7 +34,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1260" />
-    <meta property="og:image:alt" content="eventgraph — event modelling you can check." />
+    <meta property="og:image:alt" content="eventgraph: map how your app works, find what is missing." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
 
@@ -52,79 +53,75 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <body>
     <main>
       <Hero />
+      <Viewer />
+      <Finding />
       <Part
-        id="overview"
-        rail="overview"
-        railNote="model to app"
-        title="The UI comes last."
-        diagram="overview"
+        id="impact"
+        rail="eventgraph impact"
+        railNote="before you change it"
+        title="See what a change affects."
+        diagrams={['map']}
       >
         <p>
-          Model the flows, prove what can be proven about them, build the core
-          against a contract generated from the model, and drive it from tests, a
-          CLI and agent tools. The screens come last, as thin shells over commands
-          that already work.
+          Name the part you want to change. <code>impact</code> lists the screens
+          that show its result, the events that follow and the steps the app takes
+          by itself, across all areas of the project. <code>slice</code> shows one
+          flow from start to end.
+        </p>
+      </Part>
+      <Part
+        id="rules"
+        rail="eventgraph check"
+        railNote="for business rules"
+        title="Test your business rules."
+        diagrams={['verification']}
+      >
+        <p>
+          Say a finished workout must have at least one set. You write down that
+          rule, the states a workout can be in and what each action changes. <code>check</code> tries every sequence of actions. If one breaks the rule,
+          here skipping every exercise, you get that sequence step by step.
+        </p>
+        <p>
+          This is model checking: complete within the ranges you declare, say two
+          exercises and four sets. It covers the map, not the code. <code>quint</code> exports the same rules for an independent check with
+          Apalache or TLC.
+        </p>
+      </Part>
+      <Part
+        id="code"
+        rail="eventgraph verify"
+        railNote="and contract, traces"
+        title="Keep code and map in step."
+      >
+        <p>
+          Every entry on the map can point at its code. <code>verify</code> reports
+          entries whose file is gone, and screens that never mention an error their
+          action can return.
+        </p>
+        <p>
+          <code>contract --lang ts|swift|dart</code> writes the actions, events and
+          error codes as types, so the compiler reports code that no longer matches. <code>traces</code> writes every step as a table for a test that replays it
+          against your real code.
+        </p>
+      </Part>
+      <Part
+        id="core"
+        rail="new apps"
+        railNote="logic before screens"
+        title="Build the logic before the screens."
+        diagrams={['overview', 'core']}
+      >
+        <p>
+          With the flows on the map, you can build and test the logic before the
+          first screen exists. Tests, a CLI and an agent call the same commands the
+          screens will call later. Backend and frontend share that code, or the
+          generated types where they use different languages.
         </p>
       </Part>
       <Premise />
-      <Finding />
-      <Part
-        id="verify"
-        rail="verify"
-        railNote="partial, and says which part"
-        title="Proven where it can be, held everywhere else."
-        diagram="verification"
-      >
-        <p>
-          A model is finite, so a clean <code>check</code> is complete, not a sample.
-          Give an aggregate a few finite fields, refusal conditions and effects, and <code>check</code> walks every reachable state: an invariant that some
-          sequence of allowed commands breaks comes back as that sequence.
-        </p>
-        <p>
-          <code>quint</code> exports the same spec for Apalache or TLC to check
-          independently. The code is held to the model by generated types,
-          replayed traces and a search, and the page says so rather than calling
-          it proven.
-        </p>
-      </Part>
-      <Part
-        id="map"
-        rail="map"
-        railNote="larger projects"
-        title="A map that answers questions."
-        diagram="map"
-      >
-        <p>
-          A project is several bounded contexts, one model file each, with policies
-          and reads between them. <code>impact</code> lists every flow a change sets
-          off and everything that reads or calls what it changes; <code>slice</code> shows one flow; <code>scaffold</code> drafts a first map from existing
-          code.
-        </p>
-      </Part>
-      <Viewer />
-      <Part
-        id="core"
-        rail="core"
-        railNote="before any screen"
-        title="One core, many shells."
-        diagram="core"
-      >
-        <p>
-          Every way into the app is a surface in the model: a screen, an endpoint,
-          a CLI subcommand, an agent tool. So tests, a CLI and an agent reach every
-          flow before the first screen is built. Backend and frontend share the core
-          where they share a language, and the contract generated from the model
-          where they don't.
-        </p>
-        <p>
-          <code>contract --lang ts|swift|dart</code> writes commands, events and
-          refusal codes as types, so the compiler fails when a screen ignores a
-          refusal. <code>traces</code> writes every modelled transition as a table a
-          test replays against the real core.
-        </p>
-      </Part>
-      <Lanes />
       <Start />
+      <Lanes />
+      <Footer />
     </main>
   </body>
 </html>

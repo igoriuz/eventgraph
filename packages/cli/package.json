@@ -1,7 +1,7 @@
 {
   "name": "eventgraph-cli",
   "version": "0.14.0",
-  "description": "Event modelling you can check: prove a model's structure and behaviour, map a whole project, and hold one shared core to it before any UI exists.",
+  "description": "Map how an app works, find what is missing, and see what a change affects: event modelling as a checked graph in your repository.",
   "keywords": [
     "event-modeling",
     "event-sourcing",

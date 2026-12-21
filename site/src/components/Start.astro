@@ -1,43 +1,38 @@
 <section class="band" id="start">
   <div class="band-inner">
-    <p class="rail"><b>quickstart</b>the loop</p>
+    <p class="rail"><b>quickstart</b>your project</p>
     <div>
-      <h2>Start from code you already have.</h2>
+      <h2>Get started.</h2>
 
-      <p class="lede">
-        <code>scaffold</code> reads real source and writes back the part of the
-        model it can prove — screens from file-based routing, endpoints from
-        route registrations, aggregates from table declarations, each node
-        pointing at the file it came from. It never guesses at the parts only a
-        person knows, which is what the rest of the loop is for.
-      </p>
-
+      <h3 class="first">You have code</h3>
       <pre>{`npm install -g eventgraph-cli
 
-eventgraph init --yes             scaffold a project, no prompts
-eventgraph scaffold | eventgraph apply -
-eventgraph check --next 3         the most pressing gaps, in order`}</pre>
+eventgraph init --yes                       create eventgraph/ in your repository
+eventgraph scaffold | eventgraph apply -    draft the map from your code
+eventgraph check --next 3                   the three most important gaps
+eventgraph view                             read the map in the browser`}</pre>
 
-      <p class="after">
-        Then the loop is <code>check --next</code> → fill one gap → <code>check</code> →
-        repeat, until the only findings left are the ones you have deliberately
-        answered.
-      </p>
-
-      <h3>Then hand it to an agent</h3>
+      <h3>You have an idea</h3>
       <p>
-        The same model over MCP, so an agent can query, check and write it
-        without shelling out. Whether writes apply directly or come back as a
-        diff to approve is the project's call, via <code>agent.write</code>.
+        Leave out the <code>scaffold</code> line. Write the first flow as YAML, or
+        let your agent write it, and close one gap at a time with <code>check --next 3</code>.
       </p>
 
-      <pre>{`npm install -g eventgraph-mcp`}</pre>
-
+      <h3 id="agent">Give your agent the map</h3>
+      <p>
+        <code>init</code> already does this. In a project that has a map but no
+        agent setup yet:
+      </p>
+      <pre>{`eventgraph agent-setup    adds a section to CLAUDE.md / AGENTS.md
+                          and the MCP server to .mcp.json`}</pre>
       <p class="after">
-        The server has no configuration of its own — it finds the project by
-        walking up from the directory it is started in, the same way the CLI
-        does. So register it per project, from the repository root, and every
-        client below launches it with the right model already loaded.
+        To have an agent map your app, tell it: "Run <code>npx -y eventgraph-cli guide</code> and map this app. Start with the flow I use most."
+      </p>
+
+      <h3>Other MCP clients</h3>
+      <p>
+        Register the server per project, from the repository root. It needs no
+        settings, token or port, and finds the map by itself. Install it with <code>npm install -g eventgraph-mcp</code>.
       </p>
 
       <dl class="clients">
@@ -60,8 +55,8 @@ eventgraph check --next 3         the most pressing gaps, in order`}</pre>
             <pre>{`[mcp_servers.eventgraph]
 command = "eventgraph-mcp"`}</pre>
             <p>
-              In <code>~/.codex/config.toml</code>. Note the underscore — Codex
-              spells the key differently from everyone else.
+              In <code>~/.codex/config.toml</code>. Note the underscore: Codex
+              spells the key differently.
             </p>
           </dd>
         </div>
@@ -70,7 +65,7 @@ command = "eventgraph-mcp"`}</pre>
           <dt>Cursor · Windsurf · Zed · Claude Desktop</dt>
           <dd>
             <p>
-              The common <code>mcpServers</code> block — <code>.cursor/mcp.json</code> for
+              The common <code>mcpServers</code> block, <code>.cursor/mcp.json</code> for
               one project, or the client's global config for all of them.
             </p>
             <pre>{`{
@@ -107,37 +102,10 @@ command = "eventgraph-mcp"`}</pre>
         </div>
       </dl>
 
-      <p class="after">
-        Once it is connected, <code>eventgraph_check</code> is the tool to loop
-        on — it answers "what is missing", which is the question an agent can
-        act on, rather than "is this legal".
-      </p>
-
-      <p class="after last">
-        Prefer <code>eventgraph_slice</code> over reading the whole graph. A
-        large model does not fit a context window any better than it fits a
-        screen.
-      </p>
     </div>
   </div>
 </section>
 
-<footer class="band foot">
-  <div class="band-inner">
-    <p class="rail"><b>eventgraph</b>MIT</p>
-    <div class="foot-body">
-      <p>
-        <a href="https://github.com/igoriuz/eventgraph">Source on GitHub</a> · <a
-          href="https://www.npmjs.com/package/eventgraph-cli">eventgraph-cli on npm</a>
-      </p>
-      <p class="dim small">
-        Built by Igor Kazhdan. MIT licensed. This page is generated from the
-        tool's own output — the findings, the rule catalogue and the graph above
-        all come from a real run against <code>site/demo</code>.
-      </p>
-    </div>
-  </div>
-</footer>
 
 <style>
   pre {
@@ -150,6 +118,11 @@ command = "eventgraph-mcp"`}</pre>
 
   h3 {
     margin-block: 2.75rem 0.6rem;
+    scroll-margin-top: 1.5rem;
+  }
+
+  h3.first {
+    margin-top: 0;
   }
 
   /* One client per row: its name in a rail, its setup to the right. */
@@ -201,16 +174,4 @@ command = "eventgraph-mcp"`}</pre>
     margin-bottom: 0;
   }
 
-  .foot {
-    padding-block: clamp(2.5rem, 6vw, 4rem);
-  }
-
-  .foot-body p {
-    margin-bottom: 0.75rem;
-  }
-
-  .foot-body .small {
-    font-size: 0.875rem;
-    margin-bottom: 0;
-  }
 </style>

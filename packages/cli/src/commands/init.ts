@@ -134,8 +134,9 @@ export function registerInitCommand(program: Command): void {
       // Pinned like the guide: whoever ran init through npx has no `eventgraph` on the PATH.
       const eg = pinnedInvocations(cliVersion()).cli;
       console.log(`\nNext steps:`);
-      console.log(`  1. Describe the model: ${eg} apply model.yaml`);
-      console.log(`  2. Find the gaps:      ${eg} check --next 3`);
-      console.log(`  3. How it all works:   ${eg} guide`);
+      console.log(`  1. Existing code: ${eg} scaffold --context ${answers.contexts[0]} > draft.yaml, review it, then ${eg} apply draft.yaml`);
+      console.log(`     New app:       ${eg} apply model.yaml`);
+      console.log(`  2. Find the gaps: ${eg} check --next 3`);
+      console.log(`  3. How it works:  ${eg} guide`);
     });
 }

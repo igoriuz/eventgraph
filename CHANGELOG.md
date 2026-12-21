@@ -2,6 +2,14 @@
 
 How to release: [CLAUDE.md](CLAUDE.md#release).
 
+## Unreleased
+
+- `eventgraph guide` explains how to map an app that already exists, and
+  `init` names `scaffold` in its next steps. Docs: `docs/mapping.md`.
+- Fixed: `scaffold` read a package named `app` (`apps/app` in a monorepo) as a
+  route tree and turned every file in it into a screen.
+- README and landing page open with what the tool does, in plain words.
+
 ## 0.14.0 (2026-12-20): agent first
 
 - `eventgraph` with no arguments, and `eventgraph guide`, print a primer for an

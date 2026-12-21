@@ -8,7 +8,7 @@ eventgraph agent-setup              a section in CLAUDE.md/AGENTS.md and the MCP
 eventgraph apply                    merge models from files or stdin; several files are validated together, all or nothing
 eventgraph add / connect            write one node or edge
 eventgraph migrate                  rewrite older contexts in the compact form
-eventgraph scaffold                 extract a partial model from source
+eventgraph scaffold                 extract a partial model from source (see mapping.md)
 eventgraph list / query             read the graph
 eventgraph validate                 shape: are types and edges legal?
 eventgraph check                    completeness: what is missing?

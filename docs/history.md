@@ -5,6 +5,16 @@ the handoff holds only what is open. Newest first within each part.
 
 ## Work log (was "Claude next")
 
+- **Plain words first (2026-12-21):** Igor: "nicht so kreativ über 3 ecken dass das
+  keiner versteht". README and landing page open with one sentence and six
+  features, each with its command; mapping an existing app comes first. The
+  sections follow in the same order under the same names. Keep it that way: a
+  heading says what the feature does, no slogans. og.png now has a source,
+  `site/og/og.html`.
+- **Mapping trial (2026-12-21):** a Sonnet agent with only `eventgraph guide` mapped
+  the feedback-portal server: 15 nodes drafted, 62 at the end, `check` and
+  `verify` clean. What it stumbled over went into the guide.
+
 - **Logo (2026-12-10, done):** a near-black sticky note with its corner cut and an
   amber check running along the cut (event modelling + "you can check"). Picked
   by Igor from Gemini concepts (round 2 in
