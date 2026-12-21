@@ -13,6 +13,9 @@ import { cliVersion } from '../util.js';
 
 const INSTRUCTION_FILES = ['CLAUDE.md', 'AGENTS.md'];
 
+/** A CLAUDE.md that imports AGENTS.md already shows its section; a second copy would load twice. */
+const importsAgents = (root: string) => /^@(?:\.\/)?AGENTS\.md\s*$/m.test(readFileSync(join(root, 'CLAUDE.md'), 'utf-8'));
+
 /**
  * The section goes into every instruction file the project already keeps, so
  * whichever agent reads whichever file finds it; a project with neither gets a
@@ -20,7 +23,9 @@ const INSTRUCTION_FILES = ['CLAUDE.md', 'AGENTS.md'];
  * version moves on.
  */
 function writeInstructions(root: string, run: Invocations): string[] {
-  const existing = INSTRUCTION_FILES.filter(name => existsSync(join(root, name)));
+  const existing = INSTRUCTION_FILES.filter(name => existsSync(join(root, name))).filter(
+    (name, _, all) => !(name === 'CLAUDE.md' && all.includes('AGENTS.md') && importsAgents(root)),
+  );
   const targets = existing.length > 0 ? existing : ['CLAUDE.md'];
   const block = agentInstructionsBlock(run);
 

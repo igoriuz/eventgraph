@@ -16,10 +16,6 @@ plugin with both skills. On this machine the plugin replaced the
 
 ### Igor decides
 
-
-- **Evemly on 0.13 (2026-12-10):** its model has 3 shape errors (`validate`:
-  edge-rule-violations on `enforces`/`projects-to`/`reads`) that `check` let
-  pass until 0.13; its next session should fix them when it moves to 0.14.
 - **From the trials, never built** (details in history.md): `unreachable:
   [CODE]` per offer (codes a caller's own gate makes impossible; Formox ~15 gate
   comments, teeveebuddy `NOT_FAVORITE`), and parity scoped to what a surface
@@ -30,10 +26,13 @@ plugin with both skills. On this machine the plugin replaced the
 
 ### Claude next, in other projects
 
-- **Projects that use eventgraph run `npx -y eventgraph-cli@0.14 agent-setup`**
-  in their next session: Evemly, Taime (its CLAUDE.md still pins 0.13 by hand),
-  Kochwoche, Formox, Boxseat (teeveebuddy). Not done from here: each is its own
-  repo with its own worktree rule.
+- **`agent-setup` has run in all five projects (2026-12-21, 0.14):** Evemly, Taime,
+  Kochwoche, Formox, Boxseat. Found on the way with 0.14: Formox `verify` reports
+  8 refusals no screen names; Boxseat `check` has 1 error
+  (`recording-index-write-failed` reaches nobody); Evemly still pins 0.12 in
+  `package.json` and `eventgraph/quint.sh`, its model has no errors on 0.14.
+- **Evemly:** do not run `agent-setup` again before the `@AGENTS.md` fix is
+  released, it would write the section a second time into CLAUDE.md.
 - **Evemly** can drop the 0.10 workarounds (fake sign commands, per-aggregate
   purge events, scheduler stand-ins) and decide on `job-spans-aggregates` for
   `retention.start-purge` and `payments.handle-stripe-event`.
