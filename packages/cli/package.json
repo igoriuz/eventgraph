@@ -1,6 +1,6 @@
 {
   "name": "eventgraph-cli",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "Map how an app works, find what is missing, and see what a change affects: event modelling as a checked graph in your repository.",
   "keywords": [
     "event-modeling",

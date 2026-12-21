@@ -6,7 +6,8 @@ How to work in this repo, and how to release: [CLAUDE.md](../CLAUDE.md).
 Released versions: [CHANGELOG.md](../CHANGELOG.md). Trials, past decisions and
 the work log up to 0.13: [history.md](history.md).
 
-Released is 0.14.0 (2026-12-20): agent first. `eventgraph guide`, `agent-setup`
+Released is 0.14.1 (2026-12-21): the guide explains mapping an existing app,
+`scaffold` fix for packages named `app`. Before it 0.14.0 (2026-12-20): agent first. `eventgraph guide`, `agent-setup`
 (also run by `init`), MCP instructions, the `eventgraph` skill and a Claude Code
 plugin with both skills. On this machine the plugin replaced the
 `~/.claude/skills/core-first` symlink.
@@ -15,9 +16,6 @@ plugin with both skills. On this machine the plugin replaced the
 
 ### Igor decides
 
-- **Release 0.14.1?** On `main`, not on npm: the mapping section in `guide`, the
-  `scaffold` fix for packages named `app`, the plain CLI README. The GitHub
-  repository description still has the old wording.
 
 - **Evemly on 0.13 (2026-12-10):** its model has 3 shape errors (`validate`:
   edge-rule-violations on `enforces`/`projects-to`/`reads`) that `check` let
